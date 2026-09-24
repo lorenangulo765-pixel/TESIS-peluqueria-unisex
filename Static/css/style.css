@@ -1,0 +1,363 @@
+﻿/* ==========================================================================
+   SISTEMA DE DISEÑO — PANTALLA INICIAL (HOME / LANDING)
+   Peluquería Unisex | Proyecto: TESIS_FINAL2
+   Estilo: Minimalista + Moderna + Femenina + Elegante + Delicada
+   Paleta: Beige cálido + Tonalidades de Rojo / Terracota / Bordó
+   ========================================================================== */
+
+:root {
+    /* --- Paleta Cromática --- */
+    --color-bg-base: #E4D1BA;        /* Tono beige cálido idéntico al fondo del logo */
+    --color-bg-light: #F3E8D3;       /* Beige claro luminoso */
+    --color-bg-warm: #E8D2B8;        /* Beige intermedio cálido */
+    --color-terracotta: #C66A4A;     /* Rojo terracota suave */
+    --color-red-muted: #A94F3D;      /* Rojo apagado elegante */
+    --color-bordo: #7D302C;          /* Bordó sofisticado */
+    --color-bordo-dark: #5B211E;     /* Bordó profundo para sombras y contrastes */
+    --color-text-dark: #4A2924;      /* Marrón rojizo oscuro para títulos principales */
+    --color-text-muted: #6E3F36;     /* Tono secundario delicado para frases */
+    --color-btn-text: #FFFFFF;       /* Blanco puro para máximo contraste en botón */
+
+    /* --- Tipografías --- */
+    --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-body: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    /* --- Sombras y Efectos --- */
+    --shadow-card: 0 10px 40px rgba(74, 41, 36, 0.05);
+    --shadow-btn: 0 8px 24px rgba(125, 48, 44, 0.28);
+    --shadow-btn-hover: 0 12px 30px rgba(125, 48, 44, 0.42);
+
+    /* --- Transiciones --- */
+    --transition-smooth: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* ==========================================================================
+   RESET Y REGLAS GLOBALES DEL VIEWPORT
+   Objetivo estricto: 100% viewport, CERO scroll vertical innecesario.
+   ========================================================================== */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    background-color: var(--color-bg-base);
+    color: var(--color-text-dark);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   ESTRUCTURA Y COMPOSICIÓN CENTRADA
+   ========================================================================== */
+.landing-viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(14px, 3vh, 36px) clamp(14px, 3.5vw, 32px);
+    background: radial-gradient(circle at 50% 38%, rgba(243, 232, 211, 0.48) 0%, rgba(228, 209, 186, 0) 72%),
+                var(--color-bg-base);
+}
+
+/* Decoraciones ambientales sutiles de fondo (orgánicas y minimalistas) */
+.decor-ambient {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 50%;
+    filter: blur(65px);
+    opacity: 0.55;
+    z-index: 1;
+}
+
+.decor-ambient--tl {
+    top: -12%;
+    left: -12%;
+    width: clamp(220px, 35vw, 420px);
+    height: clamp(220px, 35vw, 420px);
+    background: radial-gradient(circle, var(--color-bg-light) 0%, rgba(243, 232, 211, 0) 70%);
+}
+
+.decor-ambient--br {
+    bottom: -12%;
+    right: -12%;
+    width: clamp(240px, 40vw, 480px);
+    height: clamp(240px, 40vw, 480px);
+    background: radial-gradient(circle, rgba(198, 106, 74, 0.14) 0%, rgba(228, 209, 186, 0) 70%);
+}
+
+/* Tarjeta central contenedora */
+.landing-card {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    animation: fadeInEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ==========================================================================
+   1. LOGO DE LA PELUQUERÍA
+   Fiel al archivo original logo_tesis.png, integrado armónicamente mediante CSS.
+   ========================================================================== */
+.logo-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: clamp(10px, 2.2vh, 20px);
+    position: relative;
+}
+
+.brand-logo {
+    display: block;
+    width: clamp(180px, 48vw, 250px);
+    max-height: clamp(180px, 33vh, 250px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    border-radius: 50%;
+    filter: drop-shadow(0 6px 18px rgba(74, 41, 36, 0.08));
+    transition: transform 0.4s ease;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.brand-logo:hover {
+    transform: scale(1.02);
+}
+
+/* ==========================================================================
+   2. NOMBRE DE LA PELUQUERÍA
+   Tipografía destacada, refinada y fácilmente editable.
+   ========================================================================== */
+.brand-name {
+    font-family: var(--font-heading);
+    font-size: clamp(1.1rem, 3.6vw, 1.95rem);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.05em;
+    color: var(--color-text-dark);
+    margin: 0 0 clamp(6px, 1.2vh, 12px) 0;
+    text-transform: uppercase;
+    max-width: 100%;
+    padding: 0 6px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+
+/* Divisor sutil y delicado inspirado en los trazos del logo */
+.delicate-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 180px;
+    margin: 0 auto clamp(6px, 1.2vh, 12px) auto;
+}
+
+.divider-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(169, 79, 61, 0) 0%, rgba(169, 79, 61, 0.45) 50%, rgba(169, 79, 61, 0) 100%);
+}
+
+.divider-star {
+    font-size: 0.75rem;
+    color: var(--color-terracotta);
+    line-height: 1;
+    opacity: 0.85;
+}
+
+/* ==========================================================================
+   3. FRASE LEMA
+   Delicada, secundaria respecto al nombre, fácil de leer y editable.
+   ========================================================================== */
+.brand-phrase {
+    font-family: var(--font-body);
+    font-size: clamp(0.88rem, 2.2vw, 1.05rem);
+    font-weight: 400;
+    font-style: italic;
+    line-height: 1.45;
+    letter-spacing: 0.02em;
+    color: var(--color-bordo);
+    margin: 0 0 clamp(20px, 3.8vh, 34px) 0;
+    max-width: 380px;
+    padding: 0 10px;
+}
+
+/* ==========================================================================
+   4. BOTÓN PRINCIPAL "RESERVA DE TURNO"
+   Punto de entrada al sistema de reservas, optimizado para móvil y escritorio.
+   ========================================================================== */
+.cta-container {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.btn-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(13px, 2vh, 16px) clamp(32px, 7vw, 46px);
+    min-height: 50px;
+    min-width: 220px;
+    background: linear-gradient(135deg, var(--color-red-muted) 0%, var(--color-bordo) 100%);
+    color: var(--color-btn-text);
+    text-decoration: none;
+    font-family: var(--font-body);
+    font-size: clamp(0.95rem, 2.1vw, 1.025rem);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    border-radius: 9999px;
+    box-shadow: var(--shadow-btn);
+    transition: var(--transition-smooth);
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.btn-cta-text {
+    position: relative;
+    z-index: 2;
+}
+
+/* Efectos sutiles en hover (escritorio) */
+@media (hover: hover) and (pointer: fine) {
+    .btn-cta:hover {
+        background: linear-gradient(135deg, var(--color-terracotta) 0%, var(--color-red-muted) 100%);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-btn-hover);
+    }
+}
+
+/* Efecto al hacer clic / tap en móvil */
+.btn-cta:active {
+    transform: translateY(1px) scale(0.98);
+    box-shadow: 0 4px 14px rgba(125, 48, 44, 0.22);
+}
+
+.btn-cta:focus-visible {
+    outline: 2px solid var(--color-bordo);
+    outline-offset: 3px;
+}
+
+/* ==========================================================================
+   ANIMACIÓN DE ENTRADA
+   ========================================================================= */
+@keyframes fadeInEntrance {
+    0% {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ==========================================================================
+   ADAPTACIONES RESPONSIVE (MÓVIL Y PANTALLAS PEQUEÑAS)
+   Garantiza CERO scroll vertical incluso en pantallas de baja altura.
+   ========================================================================== */
+@media (max-width: 480px) {
+    .landing-viewport {
+        padding: 16px 14px;
+    }
+    .brand-name {
+        font-size: clamp(0.92rem, 3.6vw, 1.15rem);
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+    }
+    .delicate-divider {
+        max-width: 150px;
+    }
+    .brand-phrase {
+        font-size: 0.86rem;
+        margin-bottom: 22px;
+    }
+    .btn-cta {
+        min-width: 200px;
+        padding: 13px 28px;
+    }
+}
+
+@media (max-height: 680px) {
+    .landing-viewport {
+        padding: 8px 12px;
+    }
+    .brand-logo {
+        width: clamp(140px, 28vh, 175px);
+        max-height: clamp(140px, 28vh, 175px);
+    }
+    .logo-container {
+        margin-bottom: 4px;
+    }
+    .brand-name {
+        margin-bottom: 3px;
+        font-size: 1.05rem;
+    }
+    .delicate-divider {
+        margin-bottom: 3px;
+    }
+    .brand-phrase {
+        margin-bottom: 14px;
+        font-size: 0.84rem;
+    }
+    .btn-cta {
+        padding: 10px 24px;
+        min-height: 44px;
+        font-size: 0.9rem;
+    }
+}
+
+@media (max-height: 520px) {
+    .brand-logo {
+        width: 110px;
+        max-height: 110px;
+    }
+    .brand-phrase {
+        margin-bottom: 8px;
+    }
+    .btn-cta {
+        padding: 8px 20px;
+        min-height: 38px;
+        font-size: 0.85rem;
+    }
+}
+
+/* Pantallas grandes y de escritorio */
+@media (min-width: 1024px) {
+    .brand-logo {
+        width: clamp(210px, 22vw, 270px);
+        max-height: clamp(210px, 22vw, 270px);
+    }
+    .brand-name {
+        font-size: 2.1rem;
+        letter-spacing: 0.07em;
+    }
+    .brand-phrase {
+        font-size: 1.125rem;
+    }
+}
