@@ -1,0 +1,70 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}Acceso Administrativo | {{ nombre_peluqueria }}{% endblock %}
+
+{% block content %}
+<main class="landing-viewport admin-login-viewport" role="main">
+    <div class="decor-ambient decor-ambient--tl" aria-hidden="true"></div>
+    <div class="decor-ambient decor-ambient--br" aria-hidden="true"></div>
+
+    <div class="landing-card admin-login-card">
+        <div class="admin-login-header">
+            <span class="admin-badge">Panel de Gestión</span>
+            <h1 class="brand-name">{{ nombre_peluqueria }}</h1>
+            <p class="admin-login-subtitle">Ingreso exclusivo para administración</p>
+        </div>
+
+        {% if error %}
+        <div class="admin-alert admin-alert--error" role="alert">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="admin-alert admin-alert--{{ category }}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('admin_login') }}" method="POST" class="admin-login-form">
+            <div class="form-group">
+                <label for="usuario" class="form-label">Usuario</label>
+                <input 
+                    type="text" 
+                    id="usuario" 
+                    name="usuario" 
+                    required 
+                    autocomplete="username" 
+                    class="form-input" 
+                    placeholder="Usuario administrativo"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Contraseña</label>
+                <input 
+                    type="password" 
+                    id="password" 
+                    name="password" 
+                    required 
+                    autocomplete="current-password" 
+                    class="form-input" 
+                    placeholder="Contraseña"
+                >
+            </div>
+
+            <button type="submit" class="btn-cta admin-btn-login">
+                Iniciar sesión
+            </button>
+
+            <a href="{{ url_for('index') }}" class="btn-link-volver">
+                ← Volver al inicio
+            </a>
+        </form>
+    </div>
+</main>
+{% endblock %}

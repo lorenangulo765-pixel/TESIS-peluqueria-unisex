@@ -1,0 +1,308 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}Panel de Control | {{ nombre_peluqueria }}{% endblock %}
+
+{% block content %}
+<div class="admin-panel-wrapper">
+    <!-- BARRA SUPERIOR DEL PANEL -->
+    <header class="admin-navbar">
+        <div class="admin-brand">
+            <span class="admin-logo-mark">✂</span>
+            <div>
+                <h1 class="admin-nav-title">{{ nombre_peluqueria }}</h1>
+                <span class="admin-nav-role">Panel Administrativo de Gestión</span>
+            </div>
+        </div>
+
+        <div class="admin-nav-actions">
+            <a href="{{ url_for('turnos') }}" class="btn-admin-nav btn-admin-nav--public" target="_blank">
+                Ver Reservas Cliente ↗
+            </a>
+            <a href="{{ url_for('admin_logout') }}" class="btn-admin-nav btn-admin-nav--logout">
+                Cerrar sesión
+            </a>
+        </div>
+    </header>
+
+    <!-- MENSAJES FLASH -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="admin-container">
+        {% for category, message in messages %}
+        <div class="admin-alert admin-alert--{{ category }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <main class="admin-container">
+        <!-- SECCIÓN 1: CONTADOR DE DINERO Y MÉTRICAS DINÁMICAS -->
+        <section class="admin-metrics-grid" aria-label="Métricas de turnos y recaudación">
+            <div class="metric-card metric-card--primary">
+                <span class="metric-label">Recaudación Total</span>
+                <strong class="metric-value">{{ total_general | pesos }}</strong>
+                <span class="metric-sub">{{ conteo_general }} turnos confirmados</span>
+            </div>
+
+            <div class="metric-card">
+                <span class="metric-label">Recaudación Filtrada</span>
+                <strong class="metric-value">{{ total_filtrado | pesos }}</strong>
+                <span class="metric-sub">{{ conteo_filtrado }} turnos en la vista actual</span>
+            </div>
+
+            <div class="metric-card metric-card--actions">
+                <button type="button" class="btn-cta admin-btn-action" onclick="abrirModalAgregarPeluquera()">
+                    + Agregar peluquera
+                </button>
+            </div>
+        </section>
+
+        <!-- SECCIÓN 2: FILTROS DINÁMICOS POR FECHA Y POR PELUQUERA -->
+        <section class="admin-filters-card" aria-label="Filtros de búsqueda">
+            <div class="filters-header">
+                <h2 class="filters-title">Filtros de Turnos</h2>
+                {% if filtro_fecha or (filtro_peluquera and filtro_peluquera != 'todas') %}
+                <a href="{{ url_for('admin_panel') }}" class="btn-reset-filters">Limpiar filtros ✕</a>
+                {% endif %}
+            </div>
+
+            <!-- Filtro por Peluquera -->
+            <div class="filter-group">
+                <span class="filter-group-label">Filtrar por Peluquera:</span>
+                <div class="peluqueras-filter-tabs">
+                    <a href="{{ url_for('admin_panel', peluquera_id='todas', fecha=filtro_fecha) }}" 
+                       class="tab-filter {% if filtro_peluquera == 'todas' %}is-active{% endif %}">
+                        Todas ({{ total_general | pesos }})
+                    </a>
+                    {% for p in peluqueras %}
+                    <a href="{{ url_for('admin_panel', peluquera_id=p.id, fecha=filtro_fecha) }}" 
+                       class="tab-filter {% if filtro_peluquera|string == p.id|string %}is-active{% endif %}">
+                        {{ p.nombre }} ({{ totales_por_peluquera.get(p.id, 0) | pesos }})
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Filtro por Fecha -->
+            <form action="{{ url_for('admin_panel') }}" method="GET" class="filter-date-form">
+                <input type="hidden" name="peluquera_id" value="{{ filtro_peluquera }}">
+                <div class="date-input-group">
+                    <label for="inputFechaFiltro" class="filter-date-label">Filtrar por Día:</label>
+                    <input 
+                        type="date" 
+                        id="inputFechaFiltro" 
+                        name="fecha" 
+                        value="{{ filtro_fecha }}" 
+                        class="form-input form-input--date"
+                    >
+                    <button type="submit" class="btn-filter-submit">Filtrar fecha</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- SECCIÓN 3: LISTADO DE TURNOS -->
+        <section class="admin-turnos-section" aria-label="Listado de turnos">
+            <div class="section-title-row">
+                <h2 class="section-heading">
+                    Turnos Confirmados 
+                    <span class="count-badge">{{ turnos|length }}</span>
+                </h2>
+                {% if filtro_fecha %}
+                <span class="active-date-badge">Día seleccionado: {{ filtro_fecha }}</span>
+                {% endif %}
+            </div>
+
+            {% if turnos %}
+            <div class="turnos-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Horario</th>
+                            <th>Peluquera</th>
+                            <th>Servicio</th>
+                            <th>Precio</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in turnos %}
+                        <tr id="fila-turno-{{ t.id }}">
+                            <td class="cell-date">
+                                <strong>{{ t.fecha }}</strong>
+                            </td>
+                            <td class="cell-time">
+                                <span class="time-badge">{{ t.hora }} hs</span>
+                            </td>
+                            <td class="cell-peluquera">
+                                {{ t.peluquera_nombre }}
+                            </td>
+                            <td class="cell-service">
+                                {{ t.servicio_nombre }}
+                            </td>
+                            <td class="cell-price">
+                                <strong>{{ t.precio | pesos }}</strong>
+                            </td>
+                            <td class="cell-actions">
+                                <button 
+                                    type="button" 
+                                    class="btn-action-edit"
+                                    onclick="abrirModalEditarTurno({{ t.id }}, {{ t.peluquera_id }}, {{ t.servicio_id }}, '{{ t.fecha }}', '{{ t.hora }}')"
+                                >
+                                    Editar
+                                </button>
+
+                                <form action="{{ url_for('admin_eliminar_turno') }}" method="POST" class="form-inline-delete" onsubmit="return confirm('¿Estás seguro de eliminar este turno? El horario volverá a quedar disponible.');">
+                                    <input type="hidden" name="turno_id" value="{{ t.id }}">
+                                    <button type="submit" class="btn-action-delete">
+                                        Eliminar
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state-card">
+                <span class="empty-icon">📅</span>
+                <h3>No hay turnos registrados</h3>
+                <p>No se encontraron turnos confirmados para el criterio de búsqueda seleccionado.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- SECCIÓN 4: GESTIÓN DE PELUQUERAS -->
+        <section class="admin-peluqueras-section">
+            <h2 class="section-heading">Gestión del Equipo de Peluqueras</h2>
+            <div class="admin-peluqueras-grid">
+                {% for p in peluqueras %}
+                <div class="admin-peluquera-card">
+                    <div class="admin-p-info">
+                        <strong>{{ p.nombre }}</strong>
+                        <span class="admin-p-spec">{{ p.especialidad }}</span>
+                        <span class="admin-p-badge">
+                            {{ turnos | selectattr('peluquera_id', 'equalto', p.id) | list | length }} turnos asignados
+                        </span>
+                    </div>
+                    <form action="{{ url_for('admin_eliminar_peluquera') }}" method="POST" onsubmit="return confirm('¿Eliminar a {{ p.nombre }} del sistema?');">
+                        <input type="hidden" name="peluquera_id" value="{{ p.id }}">
+                        <button type="submit" class="btn-delete-peluquera" title="Eliminar peluquera">
+                            Eliminar
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- =======================================================================
+     MODALES ADMINISTRATIVOS: EDITAR TURNO Y AGREGAR PELUQUERA
+     ======================================================================= -->
+
+<!-- MODAL: EDITAR TURNO -->
+<dialog id="modalEditarTurno" class="admin-dialog">
+    <div class="dialog-content">
+        <div class="dialog-header">
+            <h3>Editar Turno</h3>
+            <button type="button" class="btn-close-dialog" onclick="cerrarModalEditarTurno()">✕</button>
+        </div>
+        <form action="{{ url_for('admin_editar_turno') }}" method="POST" class="dialog-form">
+            <input type="hidden" id="editTurnoId" name="turno_id">
+
+            <div class="form-group">
+                <label for="editPeluqueraId" class="form-label">Peluquera:</label>
+                <select id="editPeluqueraId" name="peluquera_id" required class="form-select">
+                    {% for p in peluqueras %}
+                    <option value="{{ p.id }}">{{ p.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="editServicioId" class="form-label">Servicio:</label>
+                <select id="editServicioId" name="servicio_id" required class="form-select">
+                    {% for s in servicios %}
+                    <option value="{{ s.id }}">{{ s.nombre }} ({{ s.precio | pesos }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="editFecha" class="form-label">Fecha:</label>
+                <input type="date" id="editFecha" name="fecha" required class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label for="editHora" class="form-label">Horario:</label>
+                <select id="editHora" name="hora" required class="form-select">
+                    {% for h in horarios %}
+                    <option value="{{ h }}">{{ h }} hs</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="dialog-actions">
+                <button type="button" class="btn-dialog-cancel" onclick="cerrarModalEditarTurno()">Cancelar</button>
+                <button type="submit" class="btn-dialog-save">Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<!-- MODAL: AGREGAR PELUQUERA -->
+<dialog id="modalAgregarPeluquera" class="admin-dialog">
+    <div class="dialog-content">
+        <div class="dialog-header">
+            <h3>Agregar Nueva Peluquera</h3>
+            <button type="button" class="btn-close-dialog" onclick="cerrarModalAgregarPeluquera()">✕</button>
+        </div>
+        <form action="{{ url_for('admin_agregar_peluquera') }}" method="POST" class="dialog-form">
+            <div class="form-group">
+                <label for="nuevoNombre" class="form-label">Nombre y Apellido:</label>
+                <input type="text" id="nuevoNombre" name="nombre" required placeholder="Ej. Camila Fernandez" class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label for="nuevaEspecialidad" class="form-label">Especialidad:</label>
+                <input type="text" id="nuevaEspecialidad" name="especialidad" required placeholder="Ej. Especialista en peinados" class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label for="nuevaInfo" class="form-label">Información adicional:</label>
+                <input type="text" id="nuevaInfo" name="informacion" placeholder="Realiza todos los servicios." value="Realiza todos los servicios." class="form-input">
+            </div>
+
+            <div class="dialog-actions">
+                <button type="button" class="btn-dialog-cancel" onclick="cerrarModalAgregarPeluquera()">Cancelar</button>
+                <button type="submit" class="btn-dialog-save">Agregar Peluquera</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<script>
+function abrirModalEditarTurno(id, peluqueraId, servicioId, fecha, hora) {
+    document.getElementById('editTurnoId').value = id;
+    document.getElementById('editPeluqueraId').value = peluqueraId;
+    document.getElementById('editServicioId').value = servicioId;
+    document.getElementById('editFecha').value = fecha;
+    document.getElementById('editHora').value = hora;
+    document.getElementById('modalEditarTurno').showModal();
+}
+function cerrarModalEditarTurno() {
+    document.getElementById('modalEditarTurno').close();
+}
+function abrirModalAgregarPeluquera() {
+    document.getElementById('modalAgregarPeluquera').showModal();
+}
+function cerrarModalAgregarPeluquera() {
+    document.getElementById('modalAgregarPeluquera').close();
+}
+</script>
+{% endblock %}

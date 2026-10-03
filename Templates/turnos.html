@@ -1,0 +1,249 @@
+﻿{% extends 'base.html' %}
+
+{% block title %}Reserva de turno | {{ nombre_peluqueria }}{% endblock %}
+
+{% block content %}
+<div class="turnos-wrapper" id="turnos-app"
+     data-peluqueras='{{ peluqueras | tojson }}'
+     data-servicios='{{ servicios | tojson }}'
+     data-horarios='{{ horarios | tojson }}'>
+
+    <!-- Decoraciones sutiles de fondo -->
+    <div class="decor-ambient decor-ambient--tl" aria-hidden="true"></div>
+    <div class="decor-ambient decor-ambient--br" aria-hidden="true"></div>
+
+    <div class="turnos-container">
+        <!-- BARRA SUPERIOR DE NAVEGACIÓN Y PROGRESO -->
+        <header class="wizard-header">
+            <button type="button" class="btn-back" id="btnVolver" aria-label="Volver al paso anterior">
+                <span class="back-arrow">←</span>
+                <span class="back-text">Volver</span>
+            </button>
+            <div class="salon-brand-badge">
+                {{ nombre_peluqueria }}
+            </div>
+            <a href="{{ url_for('admin_login') }}" class="btn-admin-access" title="Acceso administración">
+                ⚙
+            </a>
+        </header>
+
+        <!-- INDICADOR DE PROGRESO DE 4 ETAPAS -->
+        <nav class="steps-progress" aria-label="Progreso de la reserva">
+            <div class="step-indicator is-active" data-step="1">
+                <span class="step-num">1</span>
+                <span class="step-name">Peluquera</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-indicator" data-step="2">
+                <span class="step-num">2</span>
+                <span class="step-name">Servicio</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-indicator" data-step="3">
+                <span class="step-num">3</span>
+                <span class="step-name">Fecha</span>
+            </div>
+            <div class="step-line"></div>
+            <div class="step-indicator" data-step="4">
+                <span class="step-num">4</span>
+                <span class="step-name">Horario</span>
+            </div>
+        </nav>
+
+        <!-- ===============================================================
+             ETAPA 1: SELECCIÓN DE PELUQUERA (CUADRÍCULA 2x2)
+             =============================================================== -->
+        <section class="wizard-step" id="paso-peluquera" aria-labelledby="titulo-paso-1">
+            <div class="step-heading">
+                <h2 id="titulo-paso-1" class="step-title">Elegí tu profesional</h2>
+                <p class="step-subtitle">Seleccioná a la estilista que cuidará de tu imagen</p>
+            </div>
+
+            <div class="peluqueras-grid">
+                {% for p in peluqueras %}
+                <article class="peluquera-card" data-id="{{ p.id }}" tabindex="0" role="button" aria-label="Seleccionar a {{ p.nombre }}">
+                    <div class="avatar-ring {% if not p.imagen %}avatar-ring--empty{% endif %}">
+                        {% if p.imagen %}
+                        <img 
+                            src="{{ url_for('static', filename='img/' + p.imagen) }}" 
+                            alt="{{ p.nombre }}" 
+                            class="peluquera-img peluquera-img--{{ p.id }}"
+                            loading="eager"
+                        >
+                        {% else %}
+                        <!-- Betiana Villada: Círculo vacío elegante sin fotografía -->
+                        <div class="avatar-placeholder-empty" aria-hidden="true">
+                            <span class="avatar-symbol">✦</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="peluquera-info">
+                        <h3 class="peluquera-name">{{ p.nombre }}</h3>
+                        <p class="peluquera-specialty">{{ p.especialidad }}</p>
+                        <span class="peluquera-badge">{{ p.informacion }}</span>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             ETAPA 2: SELECCIÓN DE SERVICIO (VERTICAL: TINTURA, CORTE, CORTE CON BARBA)
+             =============================================================== -->
+        <section class="wizard-step is-hidden" id="paso-servicio" aria-labelledby="titulo-paso-2">
+            <div class="step-heading">
+                <div class="selection-pill" id="pill-peluquera-servicio">
+                    <span class="pill-dot">✦</span>
+                    <span id="pill-peluquera-nombre"></span>
+                </div>
+                <h2 id="titulo-paso-2" class="step-title">Elegí tu servicio</h2>
+                <p class="step-subtitle">Seleccioná el servicio que deseás realizarte</p>
+            </div>
+
+            <div class="servicios-stack">
+                {% for s in servicios %}
+                <article class="servicio-card" data-id="{{ s.id }}" data-precio="{{ s.precio }}" tabindex="0" role="button" aria-label="Seleccionar {{ s.nombre }} por {{ s.precio_formateado }}">
+                    <div class="servicio-left">
+                        <h3 class="servicio-name">{{ s.nombre }}</h3>
+                        <p class="servicio-desc">{{ s.descripcion }}</p>
+                    </div>
+                    <div class="servicio-right">
+                        <span class="servicio-price">{{ s.precio_formateado }}</span>
+                        <span class="servicio-action">Elegir →</span>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             ETAPA 3: SELECCIÓN DE FECHA (CALENDARIO MARTES A SÁBADO + CÍRCULO VERDE)
+             =============================================================== -->
+        <section class="wizard-step is-hidden" id="paso-fecha" aria-labelledby="titulo-paso-3">
+            <div class="step-heading">
+                <div class="selection-pill" id="pill-resumen-fecha">
+                    <span class="pill-dot">✦</span>
+                    <span id="pill-detalle-fecha"></span>
+                </div>
+                <h2 id="titulo-paso-3" class="step-title">Elegí el día</h2>
+                <p class="step-subtitle">Días disponibles: Martes a Sábado</p>
+            </div>
+
+            <div class="calendar-card">
+                <!-- Navegación del mes -->
+                <div class="calendar-header">
+                    <button type="button" class="btn-cal-nav" id="btnMesAnterior" aria-label="Mes anterior">‹</button>
+                    <h3 class="calendar-month-name" id="calendarMesTitulo">Octubre 2026</h3>
+                    <button type="button" class="btn-cal-nav" id="btnMesSiguiente" aria-label="Mes siguiente">›</button>
+                </div>
+
+                <!-- Días de la semana -->
+                <div class="calendar-weekdays">
+                    <span>Lu</span>
+                    <span class="is-workday">Ma</span>
+                    <span class="is-workday">Mi</span>
+                    <span class="is-workday">Ju</span>
+                    <span class="is-workday">Vi</span>
+                    <span class="is-workday">Sá</span>
+                    <span>Do</span>
+                </div>
+
+                <!-- Cuadrícula de días -->
+                <div class="calendar-days-grid" id="calendarDaysGrid"></div>
+
+                <!-- Leyenda de disponibilidad -->
+                <footer class="calendar-legend">
+                    <span class="legend-item"><span class="legend-dot available"></span> Disponible</span>
+                    <span class="legend-item"><span class="legend-dot unavailable"></span> No disponible</span>
+                </footer>
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             ETAPA 4: SELECCIÓN DE HORARIO (08:00 a 21:30 CADA 30 MINUTOS)
+             =============================================================== -->
+        <section class="wizard-step is-hidden" id="paso-hora" aria-labelledby="titulo-paso-4">
+            <div class="step-heading">
+                <div class="selection-pill" id="pill-resumen-hora">
+                    <span class="pill-dot">✦</span>
+                    <span id="pill-detalle-hora"></span>
+                </div>
+                <!-- Encabezado con Día + Mes + Año en español -->
+                <h2 id="titulo-paso-4" class="step-title date-display">
+                    <span id="fechaSeleccionadaTexto">Martes 13 de octubre de 2026</span>
+                </h2>
+                <p class="step-subtitle">Horarios de 08:00 a 21:30 hs (cada 30 min)</p>
+            </div>
+
+            <div class="horarios-card">
+                <div class="horarios-scroll-container">
+                    <div class="horarios-grid" id="gridHorarios">
+                        <!-- Generado dinámicamente con JS según disponibilidad de la peluquera -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===============================================================
+             ETAPA 5: CONFIRMACIÓN FINAL DEL TURNO
+             =============================================================== -->
+        <section class="wizard-step is-hidden" id="paso-confirmacion" aria-labelledby="titulo-paso-5">
+            <div class="step-heading">
+                <h2 id="titulo-paso-5" class="step-title">CONFIRMÁ TU TURNO</h2>
+                <p class="step-subtitle">Revisá los detalles de tu cita antes de confirmar</p>
+            </div>
+
+            <div class="confirmacion-card">
+                <div class="confirmacion-summary">
+                    <div class="summary-row">
+                        <span class="summary-label">Peluquera:</span>
+                        <strong class="summary-value" id="resumenPeluquera">-</strong>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Servicio:</span>
+                        <strong class="summary-value" id="resumenServicio">-</strong>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Precio:</span>
+                        <strong class="summary-value price-highlight" id="resumenPrecio">-</strong>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Día:</span>
+                        <strong class="summary-value" id="resumenDia">-</strong>
+                    </div>
+                    <div class="summary-row">
+                        <span class="summary-label">Horario:</span>
+                        <strong class="summary-value" id="resumenHorario">-</strong>
+                    </div>
+                </div>
+
+                <div class="confirmacion-actions">
+                    <button type="button" class="btn-confirmar-final" id="btnConfirmarTurnoFinal">
+                        Confirmar turno
+                    </button>
+                    <button type="button" class="btn-cambiar-datos" id="btnCambiarDatos">
+                        Modificar datos
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pantalla de Éxito: ¡Turno confirmado! -->
+            <div class="exito-card is-hidden" id="cardExito">
+                <div class="exito-badge">✓</div>
+                <h3 class="exito-title">¡Turno confirmado!</h3>
+                <p class="exito-desc">Tu reserva fue registrada con éxito en el sistema.</p>
+                
+                <div class="exito-details" id="exitoDetalles"></div>
+
+                <a href="{{ url_for('index') }}" class="btn-volver-inicio">
+                    Volver al inicio
+                </a>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/turnos.js') }}"></script>
+{% endblock %}

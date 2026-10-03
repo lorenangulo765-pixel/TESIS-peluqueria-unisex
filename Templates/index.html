@@ -17,7 +17,7 @@
             >
         </div>
 
-        <!-- 2. Nombre de la peluquería (editable desde app.py o plantilla) -->
+        <!-- 2. Nombre de la peluquería -->
         <h1 class="brand-name">
             {{ nombre_peluqueria }}
         </h1>
@@ -29,23 +29,19 @@
             <span class="divider-line"></span>
         </div>
 
-        <!-- 3. Frase lema (editable desde app.py o plantilla) -->
+        <!-- 3. Frase lema -->
         <p class="brand-phrase">
             &ldquo;{{ frase }}&rdquo;
         </p>
 
-        <!-- 4. Botón principal: Reserva de turno -->
+        <!-- 4. Botón principal: Reserva de turno hacia Etapa 1 -->
         <div class="cta-container">
-            <!--
-                Estructura preparada para enlazar con el Paso 1 de reservas.
-                En la siguiente etapa, se conectará directamente a la ruta correspondiente (ej. url_for('turnos') o url_for('paso1')).
-            -->
             <a 
-                href="#reserva" 
+                href="{{ url_for('turnos') }}" 
                 class="btn-cta" 
                 id="btnReserva" 
                 role="button"
-                aria-label="Reserva de turno en la peluquería"
+                aria-label="Iniciar reserva de turno en la peluquería"
             >
                 <span class="btn-cta-text">Reserva de turno</span>
             </a>

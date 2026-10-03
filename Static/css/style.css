@@ -1,39 +1,45 @@
-﻿/* ==========================================================================
-   SISTEMA DE DISEÑO — PANTALLA INICIAL (HOME / LANDING)
-   Peluquería Unisex | Proyecto: TESIS_FINAL2
+/* ==========================================================================
+   SISTEMA DE DISEÑO INTEGRAL — LA PELUQUERÍA UNISEX
+   Proyecto: TESIS_FINAL2
    Estilo: Minimalista + Moderna + Femenina + Elegante + Delicada
    Paleta: Beige cálido + Tonalidades de Rojo / Terracota / Bordó
+   Vistas: Landing Page (100% viewport), Wizard Reservas (100% viewport),
+           Login Admin y Panel de Control Administrativo
    ========================================================================== */
 
 :root {
     /* --- Paleta Cromática --- */
-    --color-bg-base: #E4D1BA;        /* Tono beige cálido idéntico al fondo del logo */
+    --color-bg-base: #E4D1BA;        /* Beige cálido idéntico al fondo del logo */
     --color-bg-light: #F3E8D3;       /* Beige claro luminoso */
-    --color-bg-warm: #E8D2B8;        /* Beige intermedio cálido */
+    --color-bg-warm: #E8D2B8;        /* Beige intermedio */
+    --color-card-bg: rgba(255, 255, 255, 0.82);
+    --color-card-solid: #FFFFFF;
     --color-terracotta: #C66A4A;     /* Rojo terracota suave */
     --color-red-muted: #A94F3D;      /* Rojo apagado elegante */
     --color-bordo: #7D302C;          /* Bordó sofisticado */
-    --color-bordo-dark: #5B211E;     /* Bordó profundo para sombras y contrastes */
-    --color-text-dark: #4A2924;      /* Marrón rojizo oscuro para títulos principales */
-    --color-text-muted: #6E3F36;     /* Tono secundario delicado para frases */
-    --color-btn-text: #FFFFFF;       /* Blanco puro para máximo contraste en botón */
+    --color-bordo-dark: #5B211E;     /* Bordó profundo */
+    --color-text-dark: #4A2924;      /* Marrón rojizo oscuro */
+    --color-text-muted: #6E3F36;     /* Tono secundario delicado */
+    --color-btn-text: #FFFFFF;       /* Blanco puro */
+    --color-green-available: #2E7D32;/* Verde esmeralda elegante para días disponibles */
+    --color-occupied: #A89F97;       /* Tono neutro apagado para horarios ocupados */
 
     /* --- Tipografías --- */
     --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
     --font-body: 'Montserrat', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
     /* --- Sombras y Efectos --- */
-    --shadow-card: 0 10px 40px rgba(74, 41, 36, 0.05);
+    --shadow-subtle: 0 4px 16px rgba(74, 41, 36, 0.06);
+    --shadow-card: 0 10px 32px rgba(74, 41, 36, 0.08);
     --shadow-btn: 0 8px 24px rgba(125, 48, 44, 0.28);
     --shadow-btn-hover: 0 12px 30px rgba(125, 48, 44, 0.42);
 
     /* --- Transiciones --- */
-    --transition-smooth: all 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+    --transition-smooth: all 0.28s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /* ==========================================================================
    RESET Y REGLAS GLOBALES DEL VIEWPORT
-   Objetivo estricto: 100% viewport, CERO scroll vertical innecesario.
    ========================================================================== */
 *, *::before, *::after {
     box-sizing: border-box;
@@ -47,8 +53,6 @@ html, body {
     height: 100dvh;
     min-height: 100vh;
     min-height: 100dvh;
-    max-height: 100dvh;
-    overflow: hidden;
     background-color: var(--color-bg-base);
     color: var(--color-text-dark);
     font-family: var(--font-body);
@@ -56,24 +60,12 @@ html, body {
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* ==========================================================================
-   ESTRUCTURA Y COMPOSICIÓN CENTRADA
-   ========================================================================== */
-.landing-viewport {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: clamp(14px, 3vh, 36px) clamp(14px, 3.5vw, 32px);
-    background: radial-gradient(circle at 50% 38%, rgba(243, 232, 211, 0.48) 0%, rgba(228, 209, 186, 0) 72%),
-                var(--color-bg-base);
+/* Clase de utilidad para ocultar secciones */
+.is-hidden {
+    display: none !important;
 }
 
-/* Decoraciones ambientales sutiles de fondo (orgánicas y minimalistas) */
+/* Decoraciones ambientales sutiles de fondo */
 .decor-ambient {
     position: absolute;
     pointer-events: none;
@@ -99,7 +91,25 @@ html, body {
     background: radial-gradient(circle, rgba(198, 106, 74, 0.14) 0%, rgba(228, 209, 186, 0) 70%);
 }
 
-/* Tarjeta central contenedora */
+/* ==========================================================================
+   1. PANTALLA INICIAL (LANDING VIEWPORT)
+   ========================================================================== */
+.landing-viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(14px, 3vh, 36px) clamp(14px, 3.5vw, 32px);
+    background: radial-gradient(circle at 50% 38%, rgba(243, 232, 211, 0.48) 0%, rgba(228, 209, 186, 0) 72%),
+                var(--color-bg-base);
+}
+
 .landing-card {
     position: relative;
     z-index: 2;
@@ -114,22 +124,17 @@ html, body {
     animation: fadeInEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* ==========================================================================
-   1. LOGO DE LA PELUQUERÍA
-   Fiel al archivo original logo_tesis.png, integrado armónicamente mediante CSS.
-   ========================================================================== */
 .logo-container {
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-bottom: clamp(10px, 2.2vh, 20px);
-    position: relative;
+    margin-bottom: clamp(8px, 1.8vh, 18px);
 }
 
 .brand-logo {
     display: block;
-    width: clamp(180px, 48vw, 250px);
-    max-height: clamp(180px, 33vh, 250px);
+    width: clamp(170px, 44vw, 240px);
+    max-height: clamp(170px, 31vh, 240px);
     height: auto;
     aspect-ratio: 1 / 1;
     object-fit: contain;
@@ -137,34 +142,23 @@ html, body {
     filter: drop-shadow(0 6px 18px rgba(74, 41, 36, 0.08));
     transition: transform 0.4s ease;
     user-select: none;
-    -webkit-user-drag: none;
 }
 
 .brand-logo:hover {
     transform: scale(1.02);
 }
 
-/* ==========================================================================
-   2. NOMBRE DE LA PELUQUERÍA
-   Tipografía destacada, refinada y fácilmente editable.
-   ========================================================================== */
 .brand-name {
     font-family: var(--font-heading);
-    font-size: clamp(1.1rem, 3.6vw, 1.95rem);
+    font-size: clamp(1.15rem, 3.6vw, 1.95rem);
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: 0.05em;
     color: var(--color-text-dark);
-    margin: 0 0 clamp(6px, 1.2vh, 12px) 0;
+    margin: 0 0 clamp(4px, 1vh, 10px) 0;
     text-transform: uppercase;
-    max-width: 100%;
-    padding: 0 6px;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    text-wrap: balance;
 }
 
-/* Divisor sutil y delicado inspirado en los trazos del logo */
 .delicate-divider {
     display: flex;
     align-items: center;
@@ -172,7 +166,7 @@ html, body {
     gap: 12px;
     width: 100%;
     max-width: 180px;
-    margin: 0 auto clamp(6px, 1.2vh, 12px) auto;
+    margin: 0 auto clamp(4px, 1vh, 10px) auto;
 }
 
 .divider-line {
@@ -188,27 +182,19 @@ html, body {
     opacity: 0.85;
 }
 
-/* ==========================================================================
-   3. FRASE LEMA
-   Delicada, secundaria respecto al nombre, fácil de leer y editable.
-   ========================================================================== */
 .brand-phrase {
     font-family: var(--font-body);
-    font-size: clamp(0.88rem, 2.2vw, 1.05rem);
+    font-size: clamp(0.85rem, 2.1vw, 1.02rem);
     font-weight: 400;
     font-style: italic;
     line-height: 1.45;
     letter-spacing: 0.02em;
     color: var(--color-bordo);
-    margin: 0 0 clamp(20px, 3.8vh, 34px) 0;
+    margin: 0 0 clamp(16px, 3vh, 28px) 0;
     max-width: 380px;
     padding: 0 10px;
 }
 
-/* ==========================================================================
-   4. BOTÓN PRINCIPAL "RESERVA DE TURNO"
-   Punto de entrada al sistema de reservas, optimizado para móvil y escritorio.
-   ========================================================================== */
 .cta-container {
     width: 100%;
     display: flex;
@@ -219,145 +205,1533 @@ html, body {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: clamp(13px, 2vh, 16px) clamp(32px, 7vw, 46px);
-    min-height: 50px;
-    min-width: 220px;
+    padding: clamp(12px, 1.8vh, 15px) clamp(28px, 6vw, 42px);
+    min-height: 48px;
+    min-width: 210px;
     background: linear-gradient(135deg, var(--color-red-muted) 0%, var(--color-bordo) 100%);
     color: var(--color-btn-text);
     text-decoration: none;
     font-family: var(--font-body);
-    font-size: clamp(0.95rem, 2.1vw, 1.025rem);
+    font-size: clamp(0.92rem, 2vw, 1rem);
     font-weight: 500;
     letter-spacing: 0.05em;
     border-radius: 9999px;
     box-shadow: var(--shadow-btn);
     transition: var(--transition-smooth);
     cursor: pointer;
-    border: 1px solid rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     outline: none;
-    -webkit-tap-highlight-color: transparent;
 }
 
-.btn-cta-text {
-    position: relative;
-    z-index: 2;
+.btn-cta:hover {
+    background: linear-gradient(135deg, var(--color-terracotta) 0%, var(--color-red-muted) 100%);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-btn-hover);
 }
 
-/* Efectos sutiles en hover (escritorio) */
-@media (hover: hover) and (pointer: fine) {
-    .btn-cta:hover {
-        background: linear-gradient(135deg, var(--color-terracotta) 0%, var(--color-red-muted) 100%);
-        transform: translateY(-2px);
-        box-shadow: var(--shadow-btn-hover);
-    }
-}
-
-/* Efecto al hacer clic / tap en móvil */
 .btn-cta:active {
     transform: translateY(1px) scale(0.98);
-    box-shadow: 0 4px 14px rgba(125, 48, 44, 0.22);
-}
-
-.btn-cta:focus-visible {
-    outline: 2px solid var(--color-bordo);
-    outline-offset: 3px;
 }
 
 /* ==========================================================================
-   ANIMACIÓN DE ENTRADA
-   ========================================================================= */
+   2. WIZARD DE RESERVA DE TURNOS (/turnos) — 100% VIEWPORT SIN SCROLL
+   ========================================================================== */
+.turnos-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    background: radial-gradient(circle at 50% 30%, rgba(243, 232, 211, 0.45) 0%, rgba(228, 209, 186, 0) 70%),
+                var(--color-bg-base);
+}
+
+.turnos-container {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(8px, 1.5vh, 16px) clamp(10px, 3vw, 18px);
+    overflow: hidden;
+}
+
+/* Barra superior: Volver | Título | Acceso Admin */
+.wizard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: clamp(4px, 0.8vh, 8px);
+    border-bottom: 1px solid rgba(125, 48, 44, 0.12);
+    flex-shrink: 0;
+}
+
+.btn-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: none;
+    color: var(--color-bordo);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: var(--transition-smooth);
+}
+
+.btn-back:hover {
+    background: rgba(125, 48, 44, 0.08);
+}
+
+.salon-brand-badge {
+    font-family: var(--font-heading);
+    font-size: clamp(0.85rem, 2.2vw, 0.98rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--color-text-dark);
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.btn-admin-access {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: var(--color-text-muted);
+    text-decoration: none;
+    font-size: 1.05rem;
+    background: rgba(255, 255, 255, 0.4);
+    border: 1px solid rgba(125, 48, 44, 0.15);
+    transition: var(--transition-smooth);
+}
+
+.btn-admin-access:hover {
+    background: var(--color-bg-light);
+    color: var(--color-bordo);
+    transform: rotate(30deg);
+}
+
+/* Indicador de progreso de 4 etapas */
+.steps-progress {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(6px, 1vh, 10px) 4px;
+    flex-shrink: 0;
+}
+
+.step-indicator {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    cursor: default;
+    opacity: 0.45;
+    transition: var(--transition-smooth);
+}
+
+.step-indicator.is-active {
+    opacity: 1;
+}
+
+.step-indicator.is-completed {
+    opacity: 0.85;
+}
+
+.step-num {
+    width: clamp(22px, 5vw, 26px);
+    height: clamp(22px, 5vw, 26px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: rgba(125, 48, 44, 0.15);
+    color: var(--color-bordo);
+    border: 1.5px solid var(--color-bordo);
+}
+
+.step-indicator.is-active .step-num {
+    background: var(--color-bordo);
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(125, 48, 44, 0.35);
+}
+
+.step-indicator.is-completed .step-num {
+    background: var(--color-terracotta);
+    color: #FFFFFF;
+    border-color: var(--color-terracotta);
+}
+
+.step-name {
+    font-size: clamp(0.62rem, 1.6vw, 0.72rem);
+    font-weight: 500;
+    color: var(--color-text-dark);
+}
+
+.step-line {
+    flex: 1;
+    height: 2px;
+    background: rgba(125, 48, 44, 0.15);
+    margin: 0 4px 12px 4px;
+}
+
+/* Contenedor genérico de cada etapa */
+.wizard-step {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow: hidden;
+    animation: fadeInEntrance 0.35s ease forwards;
+}
+
+.step-heading {
+    text-align: center;
+    margin-bottom: clamp(6px, 1.2vh, 12px);
+    flex-shrink: 0;
+}
+
+.step-title {
+    font-family: var(--font-heading);
+    font-size: clamp(1.05rem, 3.2vw, 1.35rem);
+    font-weight: 700;
+    color: var(--color-text-dark);
+    margin-bottom: 2px;
+    line-height: 1.2;
+}
+
+.step-title.date-display {
+    color: var(--color-bordo);
+    font-size: clamp(1rem, 3vw, 1.25rem);
+}
+
+.step-subtitle {
+    font-size: clamp(0.72rem, 1.8vw, 0.82rem);
+    color: var(--color-text-muted);
+}
+
+/* Pastilla de selección previa (resumen en cabecera de paso) */
+.selection-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    background: rgba(125, 48, 44, 0.08);
+    border: 1px solid rgba(125, 48, 44, 0.18);
+    border-radius: 9999px;
+    font-size: clamp(0.68rem, 1.7vw, 0.78rem);
+    font-weight: 600;
+    color: var(--color-bordo);
+    margin-bottom: 4px;
+}
+
+.pill-dot {
+    font-size: 0.7rem;
+    color: var(--color-terracotta);
+}
+
+/* ==========================================================================
+   ETAPA 1: CUADRÍCULA 2x2 DE PELUQUERAS
+   ========================================================================== */
+.peluqueras-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: clamp(8px, 1.4vh, 12px);
+    max-height: 100%;
+}
+
+.peluquera-card {
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.22);
+    border-radius: 14px;
+    padding: clamp(6px, 1vh, 10px) clamp(6px, 1.5vw, 10px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    user-select: none;
+}
+
+.peluquera-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-bordo);
+    box-shadow: 0 6px 20px rgba(125, 48, 44, 0.18);
+    background: rgba(255, 255, 255, 0.95);
+}
+
+.peluquera-card.is-selected {
+    background: #FFFFFF;
+    border-color: var(--color-bordo);
+    box-shadow: 0 0 0 2px var(--color-bordo), 0 8px 24px rgba(125, 48, 44, 0.22);
+}
+
+/* Anillo contenedor del avatar (Solución definitiva para imágenes sobredimensionadas) */
+.avatar-ring {
+    width: clamp(56px, 12vw, 76px);
+    height: clamp(56px, 12vw, 76px);
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid var(--color-bordo);
+    margin: 0 auto clamp(3px, 0.6vh, 6px) auto;
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(125, 48, 44, 0.16);
+    background-color: var(--color-bg-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.peluquera-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+    display: block;
+}
+
+/* Regla estricta: Betiana Villada (Peluquera 2) sin fotografía */
+.avatar-ring--empty {
+    border: 2px dashed var(--color-terracotta);
+    background: radial-gradient(circle, #FAF3E8 0%, #E8D2B8 100%);
+}
+
+.avatar-placeholder-empty {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-symbol {
+    font-size: 1.5rem;
+    color: var(--color-terracotta);
+    line-height: 1;
+}
+
+.peluquera-info {
+    width: 100%;
+}
+
+.peluquera-name {
+    font-family: var(--font-heading);
+    font-size: clamp(0.82rem, 2.2vw, 0.95rem);
+    font-weight: 600;
+    color: var(--color-text-dark);
+    line-height: 1.2;
+    margin-bottom: 2px;
+}
+
+.peluquera-specialty {
+    font-size: clamp(0.66rem, 1.6vw, 0.74rem);
+    color: var(--color-bordo);
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.peluquera-badge {
+    display: inline-block;
+    font-size: clamp(0.58rem, 1.4vw, 0.66rem);
+    background: rgba(198, 106, 74, 0.12);
+    color: var(--color-text-dark);
+    padding: 2px 6px;
+    border-radius: 9999px;
+    margin-top: 3px;
+    max-width: 95%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   ETAPA 2: PILA VERTICAL DE SERVICIOS
+   ========================================================================== */
+.servicios-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(8px, 1.5vh, 14px);
+    max-height: 100%;
+}
+
+.servicio-card {
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.22);
+    border-radius: 12px;
+    padding: clamp(10px, 1.6vh, 16px) clamp(12px, 3vw, 18px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+}
+
+.servicio-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-bordo);
+    box-shadow: 0 6px 20px rgba(125, 48, 44, 0.18);
+    background: rgba(255, 255, 255, 0.95);
+}
+
+.servicio-card.is-selected {
+    background: #FFFFFF;
+    border-color: var(--color-bordo);
+    box-shadow: 0 0 0 2px var(--color-bordo), 0 8px 24px rgba(125, 48, 44, 0.2);
+}
+
+.servicio-left {
+    flex: 1;
+    padding-right: 12px;
+}
+
+.servicio-name {
+    font-family: var(--font-heading);
+    font-size: clamp(0.92rem, 2.5vw, 1.1rem);
+    font-weight: 600;
+    color: var(--color-text-dark);
+    margin-bottom: 2px;
+}
+
+.servicio-desc {
+    font-size: clamp(0.7rem, 1.8vw, 0.8rem);
+    color: var(--color-text-muted);
+    line-height: 1.35;
+}
+
+.servicio-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+}
+
+.servicio-price {
+    font-family: var(--font-body);
+    font-size: clamp(0.98rem, 2.6vw, 1.18rem);
+    font-weight: 700;
+    color: var(--color-bordo);
+    letter-spacing: 0.02em;
+}
+
+.servicio-action {
+    font-size: clamp(0.68rem, 1.6vw, 0.76rem);
+    color: var(--color-terracotta);
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   ETAPA 3: CALENDARIO (MARTES A SÁBADO + CÍRCULO VERDE)
+   ========================================================================== */
+.calendar-card {
+    flex: 1;
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.22);
+    border-radius: 14px;
+    padding: clamp(8px, 1.2vh, 12px) clamp(8px, 2vw, 14px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: clamp(4px, 0.8vh, 6px);
+    border-bottom: 1px solid rgba(125, 48, 44, 0.1);
+}
+
+.btn-cal-nav {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid rgba(125, 48, 44, 0.2);
+    color: var(--color-bordo);
+    font-size: 1.2rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition-smooth);
+}
+
+.btn-cal-nav:hover {
+    background: var(--color-bg-light);
+    border-color: var(--color-bordo);
+}
+
+.calendar-month-name {
+    font-family: var(--font-heading);
+    font-size: clamp(0.92rem, 2.4vw, 1.08rem);
+    font-weight: 700;
+    color: var(--color-text-dark);
+    text-transform: capitalize;
+}
+
+.calendar-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+    padding: clamp(4px, 0.8vh, 6px) 0;
+    font-size: clamp(0.68rem, 1.7vw, 0.78rem);
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.calendar-weekdays .is-workday {
+    color: var(--color-bordo);
+    font-weight: 700;
+}
+
+.calendar-days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: clamp(2px, 0.5vw, 4px);
+    flex: 1;
+    align-content: center;
+}
+
+.cal-day-cell {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: clamp(0.72rem, 1.9vw, 0.86rem);
+    font-weight: 500;
+    color: var(--color-text-dark);
+    cursor: default;
+    border: 1px solid transparent;
+    position: relative;
+    user-select: none;
+    transition: var(--transition-smooth);
+}
+
+/* Días vacíos o no laborables (Lunes, Domingo, o pasados) */
+.cal-day-cell.is-disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+    background: transparent;
+}
+
+/* Días disponibles: Martes a Sábado */
+.cal-day-cell.is-available {
+    background: rgba(255, 255, 255, 0.75);
+    border-color: rgba(125, 48, 44, 0.15);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cal-day-cell.is-available:hover {
+    background: #FFFFFF;
+    border-color: var(--color-bordo);
+    transform: scale(1.05);
+}
+
+.cal-day-cell.is-selected {
+    background: var(--color-bordo) !important;
+    color: #FFFFFF !important;
+    border-color: var(--color-bordo-dark);
+    box-shadow: 0 3px 10px rgba(125, 48, 44, 0.35);
+}
+
+/* Círculo verde para indicar disponibilidad */
+.day-status-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    margin-top: 1px;
+}
+
+.day-status-dot.available {
+    background-color: var(--color-green-available);
+    box-shadow: 0 0 4px rgba(46, 125, 50, 0.5);
+}
+
+.cal-day-cell.is-selected .day-status-dot.available {
+    background-color: #A5D6A7;
+}
+
+.calendar-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding-top: clamp(4px, 0.8vh, 6px);
+    border-top: 1px solid rgba(125, 48, 44, 0.1);
+    font-size: clamp(0.64rem, 1.5vw, 0.72rem);
+    color: var(--color-text-muted);
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.legend-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+}
+
+.legend-dot.available {
+    background: var(--color-green-available);
+}
+
+.legend-dot.unavailable {
+    background: var(--color-occupied);
+}
+
+/* ==========================================================================
+   ETAPA 4: SELECCIÓN DE HORARIOS (08:00 A 21:30 CADA 30 MIN)
+   ========================================================================== */
+.horarios-card {
+    flex: 1;
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.22);
+    border-radius: 14px;
+    padding: clamp(6px, 1vh, 10px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+}
+
+.horarios-scroll-container {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+/* Estilización sutil del scrollbar para horarios */
+.horarios-scroll-container::-webkit-scrollbar {
+    width: 4px;
+}
+
+.horarios-scroll-container::-webkit-scrollbar-thumb {
+    background: rgba(125, 48, 44, 0.25);
+    border-radius: 4px;
+}
+
+.horarios-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: clamp(5px, 0.8vh, 8px);
+}
+
+@media (max-width: 360px) {
+    .horarios-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.time-slot-btn {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(125, 48, 44, 0.18);
+    border-radius: 8px;
+    padding: clamp(6px, 0.8vh, 9px) 2px;
+    font-family: var(--font-body);
+    font-size: clamp(0.72rem, 1.8vw, 0.82rem);
+    font-weight: 600;
+    color: var(--color-text-dark);
+    cursor: pointer;
+    text-align: center;
+    transition: var(--transition-smooth);
+    outline: none;
+}
+
+.time-slot-btn:hover:not(.is-occupied) {
+    background: #FFFFFF;
+    border-color: var(--color-bordo);
+    transform: translateY(-1px);
+}
+
+.time-slot-btn.is-selected {
+    background: var(--color-bordo) !important;
+    color: #FFFFFF !important;
+    border-color: var(--color-bordo-dark);
+    box-shadow: 0 3px 8px rgba(125, 48, 44, 0.3);
+}
+
+/* Horario Ocupado */
+.time-slot-btn.is-occupied {
+    background: #EAE3D9 !important;
+    color: var(--color-occupied) !important;
+    border-color: #D6CEC5 !important;
+    cursor: not-allowed !important;
+    text-decoration: line-through;
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   ETAPA 5: CONFIRMACIÓN FINAL Y ÉXITO
+   ========================================================================== */
+.confirmacion-card {
+    flex: 1;
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.22);
+    border-radius: 14px;
+    padding: clamp(12px, 2vh, 18px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+}
+
+.confirmacion-summary {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(6px, 1.2vh, 10px);
+    padding-bottom: clamp(8px, 1.4vh, 12px);
+    border-bottom: 1px solid rgba(125, 48, 44, 0.12);
+}
+
+.summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: clamp(0.78rem, 2vw, 0.88rem);
+}
+
+.summary-label {
+    color: var(--color-text-muted);
+}
+
+.summary-value {
+    color: var(--color-text-dark);
+    text-align: right;
+    font-weight: 600;
+}
+
+.summary-value.price-highlight {
+    color: var(--color-bordo);
+    font-size: clamp(1rem, 2.5vw, 1.2rem);
+    font-weight: 700;
+}
+
+.confirmacion-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.btn-confirmar-final {
+    width: 100%;
+    padding: clamp(11px, 1.8vh, 14px);
+    background: linear-gradient(135deg, var(--color-red-muted) 0%, var(--color-bordo) 100%);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 9999px;
+    font-family: var(--font-body);
+    font-size: clamp(0.92rem, 2vw, 1rem);
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-btn);
+    transition: var(--transition-smooth);
+}
+
+.btn-confirmar-final:hover {
+    background: linear-gradient(135deg, var(--color-terracotta) 0%, var(--color-red-muted) 100%);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-btn-hover);
+}
+
+.btn-cambiar-datos {
+    width: 100%;
+    padding: clamp(8px, 1.2vh, 10px);
+    background: transparent;
+    border: 1px solid var(--color-terracotta);
+    color: var(--color-bordo);
+    border-radius: 9999px;
+    font-family: var(--font-body);
+    font-size: clamp(0.8rem, 1.8vw, 0.88rem);
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.btn-cambiar-datos:hover {
+    background: rgba(198, 106, 74, 0.1);
+}
+
+/* Pantalla de éxito */
+.exito-card {
+    flex: 1;
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(46, 125, 50, 0.35);
+    border-radius: 14px;
+    padding: clamp(16px, 2.5vh, 24px) clamp(14px, 3vw, 20px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+}
+
+.exito-badge {
+    width: clamp(52px, 12vw, 68px);
+    height: clamp(52px, 12vw, 68px);
+    border-radius: 50%;
+    background: var(--color-bordo);
+    color: #FFFFFF;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: clamp(8px, 1.5vh, 14px);
+    box-shadow: 0 4px 14px rgba(125, 48, 44, 0.3);
+}
+
+.exito-title {
+    font-family: var(--font-heading);
+    font-size: clamp(1.2rem, 3.5vw, 1.5rem);
+    font-weight: 700;
+    color: var(--color-text-dark);
+    margin-bottom: 4px;
+}
+
+.exito-desc {
+    font-size: clamp(0.78rem, 2vw, 0.88rem);
+    color: var(--color-text-muted);
+    margin-bottom: clamp(12px, 2vh, 18px);
+}
+
+.exito-details {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(125, 48, 44, 0.15);
+    border-radius: 10px;
+    padding: clamp(10px, 1.5vh, 14px);
+    font-size: clamp(0.76rem, 1.9vw, 0.85rem);
+    color: var(--color-text-dark);
+    line-height: 1.5;
+    margin-bottom: clamp(14px, 2.5vh, 20px);
+    text-align: left;
+}
+
+.btn-volver-inicio {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(10px, 1.6vh, 13px) clamp(24px, 5vw, 36px);
+    background: linear-gradient(135deg, var(--color-red-muted) 0%, var(--color-bordo) 100%);
+    color: #FFFFFF;
+    text-decoration: none;
+    border-radius: 9999px;
+    font-size: clamp(0.85rem, 2vw, 0.95rem);
+    font-weight: 600;
+    box-shadow: var(--shadow-btn);
+    transition: var(--transition-smooth);
+}
+
+/* ==========================================================================
+   3. ACCESO ADMIN (LOGIN)
+   ========================================================================== */
+.admin-login-viewport {
+    min-height: 100dvh;
+    padding: 20px;
+}
+
+.admin-login-card {
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.25);
+    border-radius: 18px;
+    padding: clamp(24px, 4vh, 36px) clamp(20px, 4vw, 32px);
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(10px);
+}
+
+.admin-login-header {
+    margin-bottom: 20px;
+}
+
+.admin-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background: rgba(125, 48, 44, 0.12);
+    color: var(--color-bordo);
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.admin-login-subtitle {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    margin-top: 4px;
+}
+
+.admin-alert {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    margin-bottom: 16px;
+    text-align: left;
+}
+
+.admin-alert--error {
+    background: #FDE8E8;
+    color: #9B1C1C;
+    border: 1px solid #F8B4B4;
+}
+
+.admin-alert--success {
+    background: #DEF7EC;
+    color: #03543F;
+    border: 1px solid #BCF0DA;
+}
+
+.admin-login-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    gap: 4px;
+}
+
+.form-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-dark);
+}
+
+.form-input, .form-select {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 8px;
+    border: 1.5px solid rgba(125, 48, 44, 0.2);
+    background: rgba(255, 255, 255, 0.95);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    color: var(--color-text-dark);
+    outline: none;
+    transition: var(--transition-smooth);
+}
+
+.form-input:focus, .form-select:focus {
+    border-color: var(--color-bordo);
+    box-shadow: 0 0 0 3px rgba(125, 48, 44, 0.15);
+}
+
+.admin-btn-login {
+    margin-top: 8px;
+    width: 100%;
+}
+
+.btn-link-volver {
+    margin-top: 6px;
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+    text-decoration: none;
+    transition: var(--transition-smooth);
+}
+
+.btn-link-volver:hover {
+    color: var(--color-bordo);
+}
+
+/* ==========================================================================
+   4. PANEL ADMINISTRATIVO (/admin)
+   ========================================================================== */
+.admin-panel-wrapper {
+    min-height: 100vh;
+    background: var(--color-bg-base);
+    color: var(--color-text-dark);
+    font-family: var(--font-body);
+    padding-bottom: 40px;
+}
+
+.admin-navbar {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1.5px solid rgba(125, 48, 44, 0.15);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+}
+
+.admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.admin-logo-mark {
+    font-size: 1.6rem;
+    color: var(--color-bordo);
+}
+
+.admin-nav-title {
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-text-dark);
+    line-height: 1.2;
+}
+
+.admin-nav-role {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+.admin-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-admin-nav {
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: var(--transition-smooth);
+}
+
+.btn-admin-nav--public {
+    background: rgba(198, 106, 74, 0.15);
+    color: var(--color-bordo);
+}
+
+.btn-admin-nav--public:hover {
+    background: rgba(198, 106, 74, 0.25);
+}
+
+.btn-admin-nav--logout {
+    background: var(--color-bordo);
+    color: #FFFFFF;
+}
+
+.btn-admin-nav--logout:hover {
+    background: var(--color-bordo-dark);
+}
+
+.admin-container {
+    max-width: 1100px;
+    margin: 20px auto 0 auto;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Métricas y Contador de Dinero */
+.admin-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+}
+
+.metric-card {
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.2);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+}
+
+.metric-card--primary {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(243, 232, 211, 0.9) 100%);
+    border-color: var(--color-bordo);
+}
+
+.metric-card--actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.metric-label {
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.metric-value {
+    font-family: var(--font-heading);
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--color-bordo);
+    margin: 4px 0 2px 0;
+}
+
+.metric-sub {
+    font-size: 0.78rem;
+    color: var(--color-text-dark);
+    opacity: 0.85;
+}
+
+.admin-btn-action {
+    width: 100%;
+    min-height: 44px;
+    font-size: 0.9rem;
+    border-radius: 8px;
+}
+
+/* Filtros */
+.admin-filters-card {
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.2);
+    border-radius: 14px;
+    padding: 16px 20px;
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+}
+
+.filters-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.filters-title {
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--color-text-dark);
+}
+
+.btn-reset-filters {
+    font-size: 0.8rem;
+    color: var(--color-bordo);
+    text-decoration: underline;
+    font-weight: 600;
+}
+
+.filter-group-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-dark);
+    display: block;
+    margin-bottom: 6px;
+}
+
+.peluqueras-filter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.tab-filter {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--color-text-dark);
+    border: 1px solid rgba(125, 48, 44, 0.2);
+    transition: var(--transition-smooth);
+}
+
+.tab-filter:hover {
+    background: #FFFFFF;
+    border-color: var(--color-bordo);
+}
+
+.tab-filter.is-active {
+    background: var(--color-bordo);
+    color: #FFFFFF;
+    border-color: var(--color-bordo-dark);
+    font-weight: 600;
+}
+
+.filter-date-form {
+    padding-top: 10px;
+    border-top: 1px solid rgba(125, 48, 44, 0.1);
+}
+
+.date-input-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.filter-date-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.form-input--date {
+    max-width: 220px;
+    padding: 8px 12px;
+}
+
+.btn-filter-submit {
+    padding: 9px 16px;
+    border-radius: 8px;
+    background: var(--color-bordo);
+    color: #FFFFFF;
+    border: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.btn-filter-submit:hover {
+    background: var(--color-bordo-dark);
+}
+
+/* Tabla de Turnos */
+.admin-turnos-section {
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.2);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+}
+
+.section-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.section-heading {
+    font-family: var(--font-heading);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--color-text-dark);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.count-badge {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    background: var(--color-bordo);
+    color: #FFFFFF;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+.active-date-badge {
+    font-size: 0.8rem;
+    color: var(--color-bordo);
+    background: rgba(125, 48, 44, 0.1);
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+}
+
+.turnos-table-wrapper {
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.88rem;
+}
+
+.admin-table th {
+    background: rgba(125, 48, 44, 0.08);
+    color: var(--color-bordo);
+    font-family: var(--font-body);
+    font-weight: 600;
+    padding: 10px 12px;
+    border-bottom: 2px solid rgba(125, 48, 44, 0.2);
+}
+
+.admin-table td {
+    padding: 12px;
+    border-bottom: 1px solid rgba(125, 48, 44, 0.1);
+    vertical-align: middle;
+}
+
+.admin-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.time-badge {
+    background: rgba(198, 106, 74, 0.15);
+    color: var(--color-bordo);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.82rem;
+}
+
+.cell-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-action-edit {
+    padding: 5px 10px;
+    background: transparent;
+    border: 1px solid var(--color-bordo);
+    color: var(--color-bordo);
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.btn-action-edit:hover {
+    background: var(--color-bordo);
+    color: #FFFFFF;
+}
+
+.btn-action-delete {
+    padding: 5px 10px;
+    background: transparent;
+    border: 1px solid #DC2626;
+    color: #DC2626;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.btn-action-delete:hover {
+    background: #DC2626;
+    color: #FFFFFF;
+}
+
+.empty-state-card {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--color-text-muted);
+}
+
+.empty-icon {
+    font-size: 2.2rem;
+    display: block;
+    margin-bottom: 8px;
+}
+
+/* Gestión de Peluqueras en Admin */
+.admin-peluqueras-section {
+    background: var(--color-card-bg);
+    border: 1.5px solid rgba(198, 106, 74, 0.2);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow-subtle);
+    backdrop-filter: blur(8px);
+}
+
+.admin-peluqueras-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.admin-peluquera-card {
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(125, 48, 44, 0.15);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.admin-p-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.admin-p-spec {
+    font-size: 0.75rem;
+    color: var(--color-bordo);
+}
+
+.admin-p-badge {
+    font-size: 0.68rem;
+    color: var(--color-text-muted);
+}
+
+.btn-delete-peluquera {
+    background: transparent;
+    border: 1px solid #DC2626;
+    color: #DC2626;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.btn-delete-peluquera:hover {
+    background: #DC2626;
+    color: #FFFFFF;
+}
+
+/* Modales Administrativos */
+.admin-dialog {
+    border: none;
+    border-radius: 16px;
+    padding: 0;
+    max-width: 440px;
+    width: 90%;
+    margin: auto;
+    box-shadow: 0 20px 48px rgba(74, 41, 36, 0.28);
+    background: #FFFFFF;
+}
+
+.admin-dialog::backdrop {
+    background: rgba(74, 41, 36, 0.45);
+    backdrop-filter: blur(4px);
+}
+
+.dialog-content {
+    padding: 20px;
+}
+
+.dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(125, 48, 44, 0.12);
+    padding-bottom: 8px;
+}
+
+.dialog-header h3 {
+    font-family: var(--font-heading);
+    color: var(--color-text-dark);
+    font-size: 1.15rem;
+}
+
+.btn-close-dialog {
+    background: transparent;
+    border: none;
+    font-size: 1.1rem;
+    color: var(--color-text-muted);
+    cursor: pointer;
+}
+
+.dialog-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.btn-dialog-cancel {
+    padding: 9px 16px;
+    border: 1px solid rgba(125, 48, 44, 0.25);
+    background: transparent;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-dark);
+    cursor: pointer;
+}
+
+.btn-dialog-save {
+    padding: 9px 18px;
+    border: none;
+    background: var(--color-bordo);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #FFFFFF;
+    cursor: pointer;
+    transition: var(--transition-smooth);
+}
+
+.btn-dialog-save:hover {
+    background: var(--color-bordo-dark);
+}
+
+/* ==========================================================================
+   ANIMACIONES
+   ========================================================================== */
 @keyframes fadeInEntrance {
     0% {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(6px);
     }
     100% {
         opacity: 1;
         transform: translateY(0);
-    }
-}
-
-/* ==========================================================================
-   ADAPTACIONES RESPONSIVE (MÓVIL Y PANTALLAS PEQUEÑAS)
-   Garantiza CERO scroll vertical incluso en pantallas de baja altura.
-   ========================================================================== */
-@media (max-width: 480px) {
-    .landing-viewport {
-        padding: 16px 14px;
-    }
-    .brand-name {
-        font-size: clamp(0.92rem, 3.6vw, 1.15rem);
-        letter-spacing: 0.03em;
-        white-space: nowrap;
-    }
-    .delicate-divider {
-        max-width: 150px;
-    }
-    .brand-phrase {
-        font-size: 0.86rem;
-        margin-bottom: 22px;
-    }
-    .btn-cta {
-        min-width: 200px;
-        padding: 13px 28px;
-    }
-}
-
-@media (max-height: 680px) {
-    .landing-viewport {
-        padding: 8px 12px;
-    }
-    .brand-logo {
-        width: clamp(140px, 28vh, 175px);
-        max-height: clamp(140px, 28vh, 175px);
-    }
-    .logo-container {
-        margin-bottom: 4px;
-    }
-    .brand-name {
-        margin-bottom: 3px;
-        font-size: 1.05rem;
-    }
-    .delicate-divider {
-        margin-bottom: 3px;
-    }
-    .brand-phrase {
-        margin-bottom: 14px;
-        font-size: 0.84rem;
-    }
-    .btn-cta {
-        padding: 10px 24px;
-        min-height: 44px;
-        font-size: 0.9rem;
-    }
-}
-
-@media (max-height: 520px) {
-    .brand-logo {
-        width: 110px;
-        max-height: 110px;
-    }
-    .brand-phrase {
-        margin-bottom: 8px;
-    }
-    .btn-cta {
-        padding: 8px 20px;
-        min-height: 38px;
-        font-size: 0.85rem;
-    }
-}
-
-/* Pantallas grandes y de escritorio */
-@media (min-width: 1024px) {
-    .brand-logo {
-        width: clamp(210px, 22vw, 270px);
-        max-height: clamp(210px, 22vw, 270px);
-    }
-    .brand-name {
-        font-size: 2.1rem;
-        letter-spacing: 0.07em;
-    }
-    .brand-phrase {
-        font-size: 1.125rem;
     }
 }
