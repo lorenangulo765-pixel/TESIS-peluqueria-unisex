@@ -142,6 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!peluqueraObj) return;
 
             state.peluquera = peluqueraObj;
+            state.servicio = null; // Reiniciar servicio al cambiar de profesional
 
             peluqueraCards.forEach(c => c.classList.remove('is-selected'));
             card.classList.add('is-selected');
@@ -151,36 +152,67 @@ document.addEventListener('DOMContentLoaded', () => {
                 pillPeluqueraNombre.textContent = peluqueraObj.nombre;
             }
 
+            // Renderizar únicamente los servicios que ofrece esta peluquera con sus precios
+            renderServiciosParaPeluquera(peluqueraObj);
+
             irAlPaso(2);
         });
     });
 
     // =========================================================================
-    // ETAPA 2: SELECCIÓN DE SERVICIO
+    // ETAPA 2: SELECCIÓN DE SERVICIO (DINÁMICO POR PROFESIONAL)
     // =========================================================================
-    const servicioCards = document.querySelectorAll('.servicio-card');
-    servicioCards.forEach(card => {
-        card.addEventListener('click', () => {
-            const servicioId = parseInt(card.dataset.id, 10);
-            const servicioObj = servicios.find(s => s.id === servicioId);
-            if (!servicioObj) return;
+    function renderServiciosParaPeluquera(peluquera) {
+        const stackContenedor = document.querySelector('.servicios-stack');
+        if (!stackContenedor) return;
 
-            state.servicio = servicioObj;
+        stackContenedor.innerHTML = '';
 
-            servicioCards.forEach(c => c.classList.remove('is-selected'));
-            card.classList.add('is-selected');
+        const listaServicios = (peluquera.servicios && peluquera.servicios.length > 0) 
+            ? peluquera.servicios 
+            : servicios;
 
-            // Actualizar pill en etapa 3
-            if (pillDetalleFecha && state.peluquera) {
-                pillDetalleFecha.textContent = `${state.peluquera.nombre} • ${servicioObj.nombre}`;
-            }
+        if (listaServicios.length === 0) {
+            stackContenedor.innerHTML = '<p style="text-align:center; padding: 20px; font-size:0.85rem; color:var(--color-text-muted);">Esta profesional no tiene servicios configurados temporalmente.</p>';
+            return;
+        }
 
-            // Renderizar calendario del mes actual
-            renderCalendar(state.mesVisualizado);
+        listaServicios.forEach(s => {
+            const article = document.createElement('article');
+            article.className = 'servicio-card';
+            article.dataset.id = s.id;
+            article.dataset.precio = s.precio;
+            article.setAttribute('tabindex', '0');
+            article.setAttribute('role', 'button');
+            article.setAttribute('aria-label', `Seleccionar ${s.nombre} por ${s.precio_formateado}`);
 
-            irAlPaso(3);
+            article.innerHTML = `
+                <div class="servicio-left">
+                    <h3 class="servicio-name">${s.nombre}</h3>
+                    <p class="servicio-desc">${s.descripcion}</p>
+                </div>
+                <div class="servicio-right">
+                    <span class="servicio-price">${s.precio_formateado}</span>
+                    <span class="servicio-action">Elegir →</span>
+                </div>
+            `;
+
+            article.addEventListener('click', () => {
+                state.servicio = s;
+                document.querySelectorAll('.servicio-card').forEach(c => c.classList.remove('is-selected'));
+                article.classList.add('is-selected');
+
+                if (pillDetalleFecha && state.peluquera) {
+                    pillDetalleFecha.textContent = `${state.peluquera.nombre} • ${s.nombre}`;
+                }
+
+                renderCalendar(state.mesVisualizado);
+                irAlPaso(3);
+            });
+
+            stackContenedor.appendChild(article);
         });
-    });
+    }
 
     // =========================================================================
     // ETAPA 3: CALENDARIO (MARTES A SÁBADO + CÍRCULO VERDE)
@@ -333,6 +365,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         gridHorarios.innerHTML = '';
 
+        const ahora = new Date();
+        const fechaHoyLocal = [
+            ahora.getFullYear(),
+            String(ahora.getMonth() + 1).padStart(2, '0'),
+            String(ahora.getDate()).padStart(2, '0')
+        ].join('-');
+
         horarios.forEach(horaStr => {
             const btnHora = document.createElement('button');
             btnHora.type = 'button';
@@ -340,11 +379,16 @@ document.addEventListener('DOMContentLoaded', () => {
             btnHora.textContent = horaStr;
 
             const estaOcupado = horariosOcupados.includes(horaStr);
+            const [hora, minutos] = horaStr.split(':').map(Number);
+            const horarioYaPaso = fechaIso === fechaHoyLocal
+                && (hora * 60 + minutos) <= (ahora.getHours() * 60 + ahora.getMinutes());
 
-            if (estaOcupado) {
+            if (estaOcupado || horarioYaPaso) {
                 btnHora.classList.add('is-occupied');
                 btnHora.disabled = true;
-                btnHora.title = 'Horario reservado por otro cliente';
+                btnHora.title = horarioYaPaso
+                    ? 'Horario no disponible porque ya pasó'
+                    : 'Horario reservado por otro cliente';
             } else {
                 btnHora.addEventListener('click', () => {
                     document.querySelectorAll('.time-slot-btn').forEach(b => b.classList.remove('is-selected'));
@@ -373,8 +417,60 @@ document.addEventListener('DOMContentLoaded', () => {
         irAlPaso(5);
     }
 
+    const patronTelefonoArgentina = /^\d{10,11}$/;
+
+    function validarTelefonoCliente(inputTelefono) {
+        const telefono = inputTelefono ? inputTelefono.value.trim() : '';
+        if (!telefono) return 'Por favor ingresá tu número de teléfono para confirmar el turno.';
+        if (!/^\d+$/.test(telefono)) return 'El teléfono solo puede contener números, sin letras ni símbolos.';
+        if (!patronTelefonoArgentina.test(telefono)) return 'El teléfono debe tener entre 10 y 11 dígitos.';
+        return '';
+    }
+
+    const inputTelefonoCliente = document.getElementById('inputTelefonoCliente');
+    if (inputTelefonoCliente) {
+        inputTelefonoCliente.addEventListener('input', function() {
+            const telefonoLimpio = this.value.replace(/\D/g, '');
+            if (this.value !== telefonoLimpio) {
+                this.value = telefonoLimpio;
+                this.setCustomValidity('El teléfono solo puede contener números, sin letras ni símbolos.');
+                this.reportValidity();
+                return;
+            }
+            this.setCustomValidity('');
+        });
+    }
+
     if (btnConfirmarTurnoFinal) {
         btnConfirmarTurnoFinal.addEventListener('click', async () => {
+            // Validar nombre y teléfono obligatorios
+            const inputNombre = document.getElementById('inputNombreCliente');
+            const inputTelefono = document.getElementById('inputTelefonoCliente');
+
+            const nombreCliente = (inputNombre ? inputNombre.value.trim() : '');
+            const telefonoCliente = (inputTelefono ? inputTelefono.value.trim() : '');
+
+            if (!nombreCliente) {
+                if (inputNombre) {
+                    inputNombre.classList.add('input-error');
+                    inputNombre.focus();
+                }
+                alert('Por favor ingresá tu nombre y apellido para confirmar el turno.');
+                return;
+            }
+            if (inputNombre) inputNombre.classList.remove('input-error');
+
+            const errorTelefono = validarTelefonoCliente(inputTelefono);
+            if (errorTelefono) {
+                if (inputTelefono) {
+                    inputTelefono.classList.add('input-error');
+                    inputTelefono.focus();
+                }
+                alert(errorTelefono);
+                return;
+            }
+            if (inputTelefono) inputTelefono.classList.remove('input-error');
+
             btnConfirmarTurnoFinal.disabled = true;
             btnConfirmarTurnoFinal.textContent = 'Confirmando reserva...';
 
@@ -383,7 +479,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     peluquera_id: state.peluquera.id,
                     servicio_id: state.servicio.id,
                     fecha: state.fecha,
-                    hora: state.hora
+                    hora: state.hora,
+                    nombre_cliente: nombreCliente,
+                    telefono: telefonoCliente
                 };
 
                 const resp = await fetch('/api/turnos/confirmar', {
@@ -394,12 +492,29 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify(payload)
                 });
 
-                const data = await resp.json();
+                // Intentar parsear como JSON; si el servidor devuelve HTML (error 500), manejar graciosamente
+                let data = null;
+                const contentType = resp.headers.get('content-type') || '';
+                if (contentType.includes('application/json')) {
+                    data = await resp.json();
+                } else {
+                    // El servidor devolvió HTML (probablemente un 500)
+                    const textoError = await resp.text();
+                    console.error('Respuesta no-JSON del servidor:', resp.status, textoError.substring(0, 300));
+                    alert(`Error del servidor (${resp.status}). Verificá que el servidor Flask esté funcionando correctamente.`);
+                    return;
+                }
 
                 if (resp.ok && (data.exito || data.success)) {
-                    // Éxito: Mostrar pantalla de confirmación
+                    // Éxito: Mostrar pantalla de confirmación personalizada
                     confirmacionCard.classList.add('is-hidden');
                     cardExito.classList.remove('is-hidden');
+
+                    // Título personalizado con el nombre del cliente
+                    const exitoTituloEl = document.querySelector('.exito-title');
+                    if (exitoTituloEl) {
+                        exitoTituloEl.textContent = `¡Gracias, ${nombreCliente}!`;
+                    }
 
                     exitoDetalles.innerHTML = `
                         <p><strong>Peluquera:</strong> ${state.peluquera.nombre}</p>
@@ -415,8 +530,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     alert(data.error || 'Ocurrió un error al confirmar el turno. Intentá nuevamente.');
                 }
             } catch (err) {
-                console.error('Error al confirmar turno:', err);
-                alert('No se pudo establecer conexión con el servidor. Verificá tu conexión.');
+                console.error('Error de red al confirmar turno:', err);
+                alert('No se pudo establecer conexión con el servidor. Verificá que el servidor Flask esté iniciado en http://127.0.0.1:5000');
             } finally {
                 btnConfirmarTurnoFinal.disabled = false;
                 btnConfirmarTurnoFinal.textContent = 'Confirmar turno';

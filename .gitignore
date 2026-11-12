@@ -1,4 +1,4 @@
-﻿# Entorno virtual
+# Entorno virtual
 venv/
 .venv/
 env/
@@ -9,7 +9,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Base de datos local
+# Base de datos local (no subir a Git — se genera automáticamente)
 *.db
 *.sqlite3
 
@@ -26,3 +26,13 @@ Desktop.ini
 
 # Logs
 *.log
+
+# Imágenes que no pertenecen a la peluquería
+Static/img/clubbelgrano*.JPG
+Static/img/clubbelgrano*.jpg
+"Static/img/Diseño sin título.png"
+
+# Variables de entorno
+.env
+.env.*
+!.env.example

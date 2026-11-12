@@ -7,8 +7,9 @@ Sistema integral de turnos para clientes y panel administrativo
 import os
 import shutil
 import sqlite3
+from uuid import uuid4
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 from flask import (
@@ -22,12 +23,19 @@ from flask import (
     url_for,
 )
 
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 app = Flask(__name__, static_folder="static", template_folder="templates")
 app.secret_key = "peluqueria_unisex_tesis_secret_key_2026"
+
+# Configuración preparada para producción bajo dominio lapeluqueriaunisex.com.ar
+DOMINIO_OBJETIVO = os.environ.get("DOMINIO_APP", "lapeluqueriaunisex.com.ar")
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 RUTA_BASE = Path(__file__).resolve().parent
 RUTA_DB = RUTA_BASE / "peluqueria.db"
 RUTA_IMG_STATIC = RUTA_BASE / "static" / "img"
+
 RUTA_DESKTOP_IMG = Path.home() / "OneDrive" / "Desktop" / "imagenes_tesis2"
 if not RUTA_DESKTOP_IMG.exists():
     RUTA_DESKTOP_IMG = Path.home() / "Desktop" / "imagenes_tesis2"
@@ -139,6 +147,11 @@ def sincronizar_imagenes():
                         pass
 
 
+def sincronizar_recursos():
+    """Sincroniza imágenes estáticas del proyecto."""
+    sincronizar_imagenes()
+
+
 # ==============================================================================
 # 6. BASE DE DATOS SQLITE (peluqueria.db)
 # ==============================================================================
@@ -209,6 +222,39 @@ def inicializar_base_datos():
                 (s["id"], s["codigo"], s["nombre"], s["precio"], s["descripcion"]),
             )
 
+        # 2b. Tabla de servicios asociados a cada peluquera con precios individuales
+        conexion.execute(
+            """
+            CREATE TABLE IF NOT EXISTS peluquera_servicios (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                peluquera_id INTEGER NOT NULL,
+                servicio_id INTEGER NOT NULL,
+                precio INTEGER NOT NULL,
+                activo INTEGER NOT NULL DEFAULT 1,
+                UNIQUE(peluquera_id, servicio_id),
+                FOREIGN KEY(peluquera_id) REFERENCES peluqueras(id) ON DELETE CASCADE,
+                FOREIGN KEY(servicio_id) REFERENCES servicios(id) ON DELETE CASCADE
+            )
+            """
+        )
+
+        # Asegurar que todas las peluqueras existentes tengan sus servicios configurados
+        pelus_existentes = conexion.execute("SELECT id FROM peluqueras").fetchall()
+        for p in pelus_existentes:
+            pid = p["id"]
+            tiene_config = conexion.execute(
+                "SELECT COUNT(*) FROM peluquera_servicios WHERE peluquera_id = ?", (pid,)
+            ).fetchone()[0]
+            if tiene_config == 0:
+                for s in SERVICIOS_INICIALES:
+                    conexion.execute(
+                        """
+                        INSERT OR IGNORE INTO peluquera_servicios (peluquera_id, servicio_id, precio, activo)
+                        VALUES (?, ?, ?, 1)
+                        """,
+                        (pid, s["id"], s["precio"]),
+                    )
+
         # 3. Tabla de turnos con restricción de unicidad para evitar doble reserva
         conexion.execute(
             """
@@ -249,7 +295,7 @@ def inicializar_base_datos():
             pass
 
 
-sincronizar_imagenes()
+sincronizar_recursos()
 inicializar_base_datos()
 
 
@@ -263,6 +309,81 @@ def formatear_pesos(precio):
         return f"${int(precio):,}".replace(",", ".")
     except (ValueError, TypeError):
         return f"${precio}"
+
+
+def obtener_servicios_peluquera(conexion, peluquera_id):
+    """Retorna los servicios activos configurados para una peluquera con sus precios individuales."""
+    filas = conexion.execute(
+        """
+        SELECT s.id, s.codigo, s.nombre, ps.precio, s.descripcion
+        FROM peluquera_servicios ps
+        JOIN servicios s ON s.id = ps.servicio_id
+        WHERE ps.peluquera_id = ? AND ps.activo = 1
+        ORDER BY s.id
+        """,
+        (peluquera_id,),
+    ).fetchall()
+
+    if not filas:
+        filas = conexion.execute(
+            "SELECT id, codigo, nombre, precio, descripcion FROM servicios ORDER BY id"
+        ).fetchall()
+
+    servicios_lista = []
+    for f in filas:
+        d = dict(f)
+        d["precio_formateado"] = formatear_pesos(d["precio"])
+        servicios_lista.append(d)
+    return servicios_lista
+
+
+def obtener_servicios_del_formulario():
+    """Valida y normaliza las filas de servicios dinámicos enviadas por el panel."""
+    nombres = request.form.getlist("servicio_nombre[]")
+    precios = request.form.getlist("servicio_precio[]")
+
+    if not nombres or len(nombres) != len(precios):
+        raise ValueError("Agregá al menos un servicio con su precio.")
+
+    servicios = []
+    nombres_normalizados = set()
+    for nombre_raw, precio_raw in zip(nombres, precios):
+        nombre = " ".join(nombre_raw.split())
+        try:
+            precio = int(precio_raw)
+        except (TypeError, ValueError):
+            raise ValueError("Cada servicio debe tener un precio entero válido.")
+
+        if not nombre:
+            raise ValueError("El nombre de cada servicio es obligatorio.")
+        if precio <= 0:
+            raise ValueError("El precio de cada servicio debe ser mayor a cero.")
+
+        clave = nombre.casefold()
+        if clave in nombres_normalizados:
+            raise ValueError("No podés cargar el mismo servicio dos veces para una peluquera.")
+        nombres_normalizados.add(clave)
+        servicios.append((nombre, precio))
+
+    return servicios
+
+
+def obtener_o_crear_servicio(conexion, nombre, precio):
+    """Reutiliza un servicio existente por nombre o crea uno nuevo sin afectar turnos previos."""
+    servicio = conexion.execute(
+        "SELECT id FROM servicios WHERE nombre = ? COLLATE NOCASE", (nombre,)
+    ).fetchone()
+    if servicio:
+        return servicio["id"]
+
+    cursor = conexion.execute(
+        """
+        INSERT INTO servicios (codigo, nombre, precio, descripcion)
+        VALUES (?, ?, ?, ?)
+        """,
+        (f"personalizado-{uuid4().hex}", nombre, precio, "Servicio personalizado."),
+    )
+    return cursor.lastrowid
 
 
 def login_requerido(f):
@@ -292,14 +413,18 @@ def index():
 @app.route("/turnos")
 def turnos():
     """Pantalla completa del flujo de reservas con las 5 etapas en una sola vista."""
-    sincronizar_imagenes()
+    sincronizar_recursos()
     with obtener_conexion() as conexion:
-        peluqueras = [
-            dict(fila)
-            for fila in conexion.execute(
-                "SELECT id, nombre, especialidad, informacion, imagen FROM peluqueras WHERE activa = 1 ORDER BY id"
-            ).fetchall()
-        ]
+        peluqueras_filas = conexion.execute(
+            "SELECT id, nombre, especialidad, informacion, imagen FROM peluqueras WHERE activa = 1 ORDER BY id"
+        ).fetchall()
+
+        peluqueras = []
+        for fila in peluqueras_filas:
+            p_dict = dict(fila)
+            p_dict["servicios"] = obtener_servicios_peluquera(conexion, p_dict["id"])
+            peluqueras.append(p_dict)
+
         servicios = [
             dict(fila)
             for fila in conexion.execute(
@@ -346,15 +471,29 @@ def turnos_ocupados():
 
 @app.route("/api/turnos/confirmar", methods=["POST"])
 def confirmar_turno_cliente():
-    """Registra y confirma el turno seleccionado en la base de datos."""
+    """Registra y confirma el turno seleccionado en la base de datos con el precio de la profesional."""
     datos = request.get_json(silent=True) or {}
     peluquera_id = datos.get("peluquera_id")
     servicio_id = datos.get("servicio_id")
     fecha_str = datos.get("fecha")
     hora = datos.get("hora")
+    nombre_cliente = (datos.get("nombre_cliente") or "").strip()
+    telefono = (datos.get("telefono") or "").strip()
 
     if not all([peluquera_id, servicio_id, fecha_str, hora]):
         return jsonify({"error": "Faltan datos del turno."}), 400
+
+    if not nombre_cliente:
+        return jsonify({"error": "El nombre y apellido del cliente es obligatorio."}), 400
+
+    if not telefono:
+        return jsonify({"error": "El teléfono del cliente es obligatorio."}), 400
+
+    if not telefono.isascii() or not telefono.isdigit():
+        return jsonify({"error": "El teléfono solo puede contener números, sin letras ni símbolos."}), 400
+
+    if not 10 <= len(telefono) <= 11:
+        return jsonify({"error": "El teléfono debe tener entre 10 y 11 dígitos."}), 400
 
     try:
         peluquera_id = int(peluquera_id)
@@ -373,6 +512,16 @@ def confirmar_turno_cliente():
     if hora not in HORARIOS_DISPONIBLES:
         return jsonify({"error": "Horario inválido."}), 400
 
+    # Argentina es UTC-3 (sin horario de verano). Usamos timezone fijo para no depender de tzdata.
+    TZ_ARG = timezone(timedelta(hours=-3))
+    ahora_argentina = datetime.now(TZ_ARG)
+    if fecha_obj == ahora_argentina.date():
+        hora_turno, minuto_turno = map(int, hora.split(":"))
+        minutos_turno = hora_turno * 60 + minuto_turno
+        minutos_actuales = ahora_argentina.hour * 60 + ahora_argentina.minute
+        if minutos_turno <= minutos_actuales:
+            return jsonify({"error": "Ese horario ya pasó y no está disponible."}), 400
+
     with obtener_conexion() as conexion:
         # Obtener información de peluquera y servicio
         peluquera = conexion.execute("SELECT * FROM peluqueras WHERE id = ?", (peluquera_id,)).fetchone()
@@ -381,13 +530,32 @@ def confirmar_turno_cliente():
         if not peluquera or not servicio:
             return jsonify({"error": "Peluquera o servicio no encontrado."}), 404
 
+        # Obtener precio individual configurado para esta peluquera
+        ps = conexion.execute(
+            "SELECT precio FROM peluquera_servicios WHERE peluquera_id = ? AND servicio_id = ? AND activo = 1",
+            (peluquera_id, servicio_id),
+        ).fetchone()
+
+        if ps:
+            precio_turno = ps["precio"]
+        else:
+            # Si la peluquera tiene servicios configurados y NO incluye este servicio:
+            tiene_config = conexion.execute(
+                "SELECT COUNT(*) FROM peluquera_servicios WHERE peluquera_id = ?", (peluquera_id,)
+            ).fetchone()[0]
+            if tiene_config > 0:
+                return jsonify({
+                    "error": f"{peluquera['nombre']} no ofrece el servicio de {servicio['nombre']}."
+                }), 400
+            precio_turno = servicio["precio"]
+
         try:
             cursor = conexion.execute(
                 """
-                INSERT INTO turnos (peluquera_id, servicio_id, precio, fecha, hora, nombre_cliente)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO turnos (peluquera_id, servicio_id, precio, fecha, hora, nombre_cliente, telefono)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (peluquera_id, servicio_id, servicio["precio"], fecha_str, hora, "Cliente"),
+                (peluquera_id, servicio_id, precio_turno, fecha_str, hora, nombre_cliente, telefono),
             )
             turno_id = cursor.lastrowid
         except sqlite3.IntegrityError:
@@ -399,15 +567,17 @@ def confirmar_turno_cliente():
         "success": True,
         "exito": True,
         "turno_id": turno_id,
-        "mensaje": f"¡Turno confirmado para {peluquera['nombre']} el {fecha_str} a las {hora} hs!",
+        "mensaje": f"¡Turno confirmado para {nombre_cliente} con {peluquera['nombre']} el {fecha_str} a las {hora} hs!",
         "resumen": {
             "peluquera": peluquera["nombre"],
             "servicio": servicio["nombre"],
-            "precio": formatear_pesos(servicio["precio"]),
+            "precio": formatear_pesos(precio_turno),
             "fecha": fecha_str,
             "hora": hora,
+            "nombre_cliente": nombre_cliente,
         },
     })
+
 
 
 # ==============================================================================
@@ -454,12 +624,18 @@ def admin_panel():
     filtro_fecha = request.args.get("fecha", "").strip()
 
     with obtener_conexion() as conexion:
-        peluqueras = [
-            dict(f) for f in conexion.execute("SELECT * FROM peluqueras ORDER BY id").fetchall()
-        ]
+        peluqueras_filas = conexion.execute("SELECT * FROM peluqueras ORDER BY id").fetchall()
+        peluqueras = []
+        for p in peluqueras_filas:
+            p_dict = dict(p)
+            p_dict["servicios"] = obtener_servicios_peluquera(conexion, p["id"])
+            peluqueras.append(p_dict)
+
         servicios = [
             dict(f) for f in conexion.execute("SELECT * FROM servicios ORDER BY id").fetchall()
         ]
+        for s in servicios:
+            s["precio_formateado"] = formatear_pesos(s["precio"])
 
         # Consulta base de turnos
         query = """
@@ -521,22 +697,30 @@ def admin_panel():
 @app.route("/admin/turnos/editar", methods=["POST"])
 @login_requerido
 def admin_editar_turno():
-    """Permite al administrador modificar servicio, fecha, horario o peluquera de un turno."""
+    """Permite al administrador modificar servicio, fecha, horario, peluquera, nombre y teléfono de un turno."""
     turno_id = request.form.get("turno_id", type=int)
     peluquera_id = request.form.get("peluquera_id", type=int)
     servicio_id = request.form.get("servicio_id", type=int)
     fecha = request.form.get("fecha", "").strip()
     hora = request.form.get("hora", "").strip()
+    nombre_cliente = request.form.get("nombre_cliente", "").strip()
+    telefono = request.form.get("telefono", "").strip()
 
     if not all([turno_id, peluquera_id, servicio_id, fecha, hora]):
         flash("Todos los campos son obligatorios para editar el turno.", "error")
         return redirect(url_for("admin_panel"))
 
     with obtener_conexion() as conexion:
-        # Verificar precio del nuevo servicio
-        servicio = conexion.execute("SELECT precio FROM servicios WHERE id = ?", (servicio_id,)).fetchone()
+        # Usar el precio particular configurado para esa profesional.
+        servicio = conexion.execute(
+            """
+            SELECT ps.precio FROM peluquera_servicios ps
+            WHERE ps.peluquera_id = ? AND ps.servicio_id = ? AND ps.activo = 1
+            """,
+            (peluquera_id, servicio_id),
+        ).fetchone()
         if not servicio:
-            flash("El servicio seleccionado no existe.", "error")
+            flash("La profesional no ofrece el servicio seleccionado.", "error")
             return redirect(url_for("admin_panel"))
 
         # Validar si ya existe otro turno para esa peluquera en esa fecha y hora
@@ -552,10 +736,12 @@ def admin_editar_turno():
         conexion.execute(
             """
             UPDATE turnos
-            SET peluquera_id = ?, servicio_id = ?, precio = ?, fecha = ?, hora = ?
+            SET peluquera_id = ?, servicio_id = ?, precio = ?, fecha = ?, hora = ?,
+                nombre_cliente = ?, telefono = ?
             WHERE id = ?
             """,
-            (peluquera_id, servicio_id, servicio["precio"], fecha, hora, turno_id),
+            (peluquera_id, servicio_id, servicio["precio"], fecha, hora,
+             nombre_cliente or "Cliente", telefono, turno_id),
         )
 
     flash("Turno actualizado exitosamente.", "success")
@@ -581,7 +767,7 @@ def admin_eliminar_turno():
 @app.route("/admin/peluqueras/agregar", methods=["POST"])
 @login_requerido
 def admin_agregar_peluquera():
-    """Permite al administrador incorporar una nueva peluquera al sistema."""
+    """Permite al administrador incorporar una nueva peluquera con sus servicios y precios."""
     nombre = request.form.get("nombre", "").strip()
     especialidad = request.form.get("especialidad", "").strip()
     informacion = request.form.get("informacion", "").strip() or "Realiza todos los servicios."
@@ -591,16 +777,84 @@ def admin_agregar_peluquera():
         flash("Nombre y especialidad son obligatorios para agregar una peluquera.", "error")
         return redirect(url_for("admin_panel"))
 
+    try:
+        servicios_a_guardar = obtener_servicios_del_formulario()
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("admin_panel"))
+
     with obtener_conexion() as conexion:
-        conexion.execute(
+        cursor = conexion.execute(
             """
             INSERT INTO peluqueras (nombre, especialidad, informacion, imagen, activa)
             VALUES (?, ?, ?, ?, 1)
             """,
             (nombre, especialidad, informacion, imagen),
         )
+        nueva_id = cursor.lastrowid
 
-    flash(f"Peluquera '{nombre}' agregada con éxito.", "success")
+        for servicio_nombre, precio in servicios_a_guardar:
+            servicio_id = obtener_o_crear_servicio(conexion, servicio_nombre, precio)
+            conexion.execute(
+                """
+                INSERT INTO peluquera_servicios (peluquera_id, servicio_id, precio, activo)
+                VALUES (?, ?, ?, 1)
+                """,
+                (nueva_id, servicio_id, precio),
+            )
+
+    flash(f"Peluquera '{nombre}' agregada con éxito con sus servicios y precios configurados.", "success")
+    return redirect(url_for("admin_panel"))
+
+
+@app.route("/admin/peluqueras/editar", methods=["POST"])
+@login_requerido
+def admin_editar_peluquera():
+    """Permite al administrador modificar los datos, servicios y precios de una peluquera."""
+    peluquera_id = request.form.get("peluquera_id", type=int)
+    nombre = request.form.get("nombre", "").strip()
+    especialidad = request.form.get("especialidad", "").strip()
+    informacion = request.form.get("informacion", "").strip() or "Realiza todos los servicios."
+
+    if not peluquera_id or not nombre or not especialidad:
+        flash("Todos los campos obligatorios deben completarse.", "error")
+        return redirect(url_for("admin_panel"))
+
+    try:
+        servicios_a_guardar = obtener_servicios_del_formulario()
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("admin_panel"))
+
+    with obtener_conexion() as conexion:
+        conexion.execute(
+            """
+            UPDATE peluqueras
+            SET nombre = ?, especialidad = ?, informacion = ?
+            WHERE id = ?
+            """,
+            (nombre, especialidad, informacion, peluquera_id),
+        )
+
+        # Desactivar todos los servicios actuales de la peluquera
+        conexion.execute(
+            "UPDATE peluquera_servicios SET activo = 0 WHERE peluquera_id = ?",
+            (peluquera_id,),
+        )
+
+        # Insertar o reactivar los servicios enviados, sin borrar el historial.
+        for servicio_nombre, precio in servicios_a_guardar:
+            servicio_id = obtener_o_crear_servicio(conexion, servicio_nombre, precio)
+            conexion.execute(
+                """
+                INSERT INTO peluquera_servicios (peluquera_id, servicio_id, precio, activo)
+                VALUES (?, ?, ?, 1)
+                ON CONFLICT(peluquera_id, servicio_id) DO UPDATE SET precio = excluded.precio, activo = 1
+                """,
+                (peluquera_id, servicio_id, precio),
+            )
+
+    flash(f"Peluquera '{nombre}' actualizada exitosamente.", "success")
     return redirect(url_for("admin_panel"))
 
 

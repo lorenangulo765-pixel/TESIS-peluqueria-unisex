@@ -1,4 +1,4 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 
 {% block title %}Reserva de turno | {{ nombre_peluqueria }}{% endblock %}
 
@@ -194,6 +194,37 @@
             </div>
 
             <div class="confirmacion-card">
+                <!-- Campo de nombre del cliente -->
+                <div class="form-group cliente-name-group">
+                    <label for="inputNombreCliente" class="form-label">Nombre y apellido: <span class="campo-requerido">*</span></label>
+                    <input 
+                        type="text" 
+                        id="inputNombreCliente" 
+                        class="form-input" 
+                        placeholder="Ingresá tu nombre y apellido" 
+                        autocomplete="name"
+                        maxlength="80"
+                    >
+                </div>
+
+                <!-- Campo de teléfono del cliente -->
+                <div class="form-group cliente-name-group">
+                    <label for="inputTelefonoCliente" class="form-label">Teléfono: <span class="campo-requerido">*</span></label>
+                    <input 
+                        type="tel" 
+                        id="inputTelefonoCliente" 
+                        class="form-input" 
+                        placeholder="Ej: 2664123456" 
+                        autocomplete="tel"
+                        inputmode="numeric"
+                        pattern="[0-9]{10,11}"
+                        minlength="10"
+                        maxlength="11"
+                        aria-describedby="ayudaTelefono"
+                    >
+                    <small id="ayudaTelefono" class="form-help">Ingresá solo números: 10 u 11 dígitos.</small>
+                </div>
+
                 <div class="confirmacion-summary">
                     <div class="summary-row">
                         <span class="summary-label">Peluquera:</span>

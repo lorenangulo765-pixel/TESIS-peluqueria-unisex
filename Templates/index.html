@@ -1,13 +1,23 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 
 {% block content %}
 <main class="landing-viewport" role="main">
-    <!-- Detalles decorativos sutiles de fondo -->
-    <div class="decor-ambient decor-ambient--tl" aria-hidden="true"></div>
-    <div class="decor-ambient decor-ambient--br" aria-hidden="true"></div>
 
+    <!-- Acceso directo al administrador: esquina superior izquierda -->
+    <header class="landing-top-bar">
+        <a 
+            href="{{ url_for('admin_login') }}" 
+            class="btn-admin-direct" 
+            role="button"
+            aria-label="Acceso directo al panel de administración"
+        >
+            <span class="admin-icon" aria-hidden="true">👤</span>
+        </a>
+    </header>
+
+    <!-- Tarjeta central de presentación de la peluquería -->
     <div class="landing-card">
-        <!-- 1. Logo oficial de la peluquería -->
+        <!-- Logo oficial de la peluquería -->
         <div class="logo-container">
             <img 
                 src="{{ url_for('static', filename='img/logo_tesis.png') }}" 
@@ -17,7 +27,7 @@
             >
         </div>
 
-        <!-- 2. Nombre de la peluquería -->
+        <!-- Nombre de la peluquería -->
         <h1 class="brand-name">
             {{ nombre_peluqueria }}
         </h1>
@@ -29,12 +39,12 @@
             <span class="divider-line"></span>
         </div>
 
-        <!-- 3. Frase lema -->
+        <!-- Frase lema -->
         <p class="brand-phrase">
             &ldquo;{{ frase }}&rdquo;
         </p>
 
-        <!-- 4. Botón principal: Reserva de turno hacia Etapa 1 -->
+        <!-- Botón principal: Reserva de turno -->
         <div class="cta-container">
             <a 
                 href="{{ url_for('turnos') }}" 

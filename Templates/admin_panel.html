@@ -1,4 +1,4 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 
 {% block title %}Panel de Control | {{ nombre_peluqueria }}{% endblock %}
 
@@ -121,6 +121,8 @@
                         <tr>
                             <th>Fecha</th>
                             <th>Horario</th>
+                            <th>Cliente</th>
+                            <th>Teléfono</th>
                             <th>Peluquera</th>
                             <th>Servicio</th>
                             <th>Precio</th>
@@ -136,6 +138,12 @@
                             <td class="cell-time">
                                 <span class="time-badge">{{ t.hora }} hs</span>
                             </td>
+                            <td class="cell-cliente">
+                                {{ t.nombre_cliente or '-' }}
+                            </td>
+                            <td class="cell-telefono">
+                                {{ t.telefono or '-' }}
+                            </td>
                             <td class="cell-peluquera">
                                 {{ t.peluquera_nombre }}
                             </td>
@@ -149,7 +157,7 @@
                                 <button 
                                     type="button" 
                                     class="btn-action-edit"
-                                    onclick="abrirModalEditarTurno({{ t.id }}, {{ t.peluquera_id }}, {{ t.servicio_id }}, '{{ t.fecha }}', '{{ t.hora }}')"
+                                    onclick="abrirModalEditarTurno({{ t.id }}, {{ t.peluquera_id }}, {{ t.servicio_id }}, '{{ t.fecha }}', '{{ t.hora }}', '{{ t.nombre_cliente or '' }}', '{{ t.telefono or '' }}')"
                                 >
                                     Editar
                                 </button>
@@ -177,24 +185,53 @@
 
         <!-- SECCIÓN 4: GESTIÓN DE PELUQUERAS -->
         <section class="admin-peluqueras-section">
-            <h2 class="section-heading">Gestión del Equipo de Peluqueras</h2>
+            <div class="section-title-row">
+                <h2 class="section-heading">Gestión del Equipo de Peluqueras</h2>
+            </div>
             <div class="admin-peluqueras-grid">
                 {% for p in peluqueras %}
-                <div class="admin-peluquera-card">
-                    <div class="admin-p-info">
-                        <strong>{{ p.nombre }}</strong>
-                        <span class="admin-p-spec">{{ p.especialidad }}</span>
+                <article class="admin-peluquera-card">
+                    <header class="admin-p-header">
+                        <div>
+                            <h3 class="admin-p-name">{{ p.nombre }}</h3>
+                            <p class="admin-p-spec">{{ p.especialidad }}</p>
+                        </div>
                         <span class="admin-p-badge">
-                            {{ turnos | selectattr('peluquera_id', 'equalto', p.id) | list | length }} turnos asignados
+                            {{ turnos | selectattr('peluquera_id', 'equalto', p.id) | list | length }} turnos
                         </span>
+                    </header>
+
+                    <div class="admin-p-services" aria-label="Servicios y precios de {{ p.nombre }}">
+                        <h4>Servicios y precios</h4>
+                        <div class="admin-p-services-list">
+                            {% for ps in p.servicios %}
+                            <div class="admin-p-service-row">
+                                <span>{{ ps.nombre }}</span>
+                                <strong>{{ ps.precio | pesos }}</strong>
+                            </div>
+                            {% else %}
+                            <p class="admin-p-empty-services">Sin servicios configurados.</p>
+                            {% endfor %}
+                        </div>
                     </div>
-                    <form action="{{ url_for('admin_eliminar_peluquera') }}" method="POST" onsubmit="return confirm('¿Eliminar a {{ p.nombre }} del sistema?');">
-                        <input type="hidden" name="peluquera_id" value="{{ p.id }}">
-                        <button type="submit" class="btn-delete-peluquera" title="Eliminar peluquera">
-                            Eliminar
+
+                    <footer class="admin-p-actions">
+                        <button 
+                            type="button" 
+                            class="btn-action-edit"
+                            onclick='abrirModalEditarPeluquera({{ p | tojson | forceescape }})'
+                            title="Editar datos, servicios y precios"
+                        >
+                            Editar
                         </button>
-                    </form>
-                </div>
+                        <form action="{{ url_for('admin_eliminar_peluquera') }}" method="POST" onsubmit="return confirm('¿Eliminar a {{ p.nombre }} del sistema?');">
+                            <input type="hidden" name="peluquera_id" value="{{ p.id }}">
+                            <button type="submit" class="btn-action-delete" title="Eliminar peluquera">
+                                Eliminar
+                            </button>
+                        </form>
+                    </footer>
+                </article>
                 {% endfor %}
             </div>
         </section>
@@ -214,6 +251,16 @@
         </div>
         <form action="{{ url_for('admin_editar_turno') }}" method="POST" class="dialog-form">
             <input type="hidden" id="editTurnoId" name="turno_id">
+
+            <div class="form-group">
+                <label for="editNombreCliente" class="form-label">Nombre del cliente:</label>
+                <input type="text" id="editNombreCliente" name="nombre_cliente" class="form-input" maxlength="80">
+            </div>
+
+            <div class="form-group">
+                <label for="editTelefonoCliente" class="form-label">Teléfono:</label>
+                <input type="tel" id="editTelefonoCliente" name="telefono" class="form-input" maxlength="30">
+            </div>
 
             <div class="form-group">
                 <label for="editPeluqueraId" class="form-label">Peluquera:</label>
@@ -262,7 +309,7 @@
             <h3>Agregar Nueva Peluquera</h3>
             <button type="button" class="btn-close-dialog" onclick="cerrarModalAgregarPeluquera()">✕</button>
         </div>
-        <form action="{{ url_for('admin_agregar_peluquera') }}" method="POST" class="dialog-form">
+        <form action="{{ url_for('admin_agregar_peluquera') }}" method="POST" class="dialog-form" id="formAgregarPeluquera">
             <div class="form-group">
                 <label for="nuevoNombre" class="form-label">Nombre y Apellido:</label>
                 <input type="text" id="nuevoNombre" name="nombre" required placeholder="Ej. Camila Fernandez" class="form-input">
@@ -278,17 +325,66 @@
                 <input type="text" id="nuevaInfo" name="informacion" placeholder="Realiza todos los servicios." value="Realiza todos los servicios." class="form-input">
             </div>
 
+            <div class="form-services-section">
+                <h4 class="form-services-title">Servicios y precios</h4>
+                <p class="form-services-desc">Agregá los servicios que ofrecerá la profesional y definí su precio individual.</p>
+                <div class="dynamic-services-list" id="serviciosNuevaPeluquera"></div>
+                <button type="button" class="btn-add-service" onclick="agregarFilaServicio('serviciosNuevaPeluquera')">+ Agregar otro servicio</button>
+            </div>
+
             <div class="dialog-actions">
                 <button type="button" class="btn-dialog-cancel" onclick="cerrarModalAgregarPeluquera()">Cancelar</button>
-                <button type="submit" class="btn-dialog-save">Agregar Peluquera</button>
+                <button type="submit" class="btn-dialog-save">Guardar peluquera</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<!-- MODAL: EDITAR PELUQUERA -->
+<dialog id="modalEditarPeluquera" class="admin-dialog">
+    <div class="dialog-content">
+        <div class="dialog-header">
+            <h3>Editar Peluquera</h3>
+            <button type="button" class="btn-close-dialog" onclick="cerrarModalEditarPeluquera()">✕</button>
+        </div>
+        <form action="{{ url_for('admin_editar_peluquera') }}" method="POST" class="dialog-form" id="formEditarPeluquera">
+            <input type="hidden" id="editPeluqueraIdReal" name="peluquera_id">
+
+            <div class="form-group">
+                <label for="editPeluqueraNombre" class="form-label">Nombre y Apellido:</label>
+                <input type="text" id="editPeluqueraNombre" name="nombre" required class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label for="editPeluqueraEspecialidad" class="form-label">Especialidad:</label>
+                <input type="text" id="editPeluqueraEspecialidad" name="especialidad" required class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label for="editPeluqueraInfo" class="form-label">Información adicional:</label>
+                <input type="text" id="editPeluqueraInfo" name="informacion" class="form-input">
+            </div>
+
+            <div class="form-services-section">
+                <h4 class="form-services-title">Servicios y precios</h4>
+                <p class="form-services-desc">Editá los servicios y precios de esta profesional.</p>
+                <div class="dynamic-services-list" id="serviciosEditarPeluquera"></div>
+                <button type="button" class="btn-add-service" onclick="agregarFilaServicio('serviciosEditarPeluquera')">+ Agregar otro servicio</button>
+            </div>
+
+            <div class="dialog-actions">
+                <button type="button" class="btn-dialog-cancel" onclick="cerrarModalEditarPeluquera()">Cancelar</button>
+                <button type="submit" class="btn-dialog-save">Guardar Cambios</button>
             </div>
         </form>
     </div>
 </dialog>
 
 <script>
-function abrirModalEditarTurno(id, peluqueraId, servicioId, fecha, hora) {
+function abrirModalEditarTurno(id, peluqueraId, servicioId, fecha, hora, nombreCliente, telefono) {
     document.getElementById('editTurnoId').value = id;
+    document.getElementById('editNombreCliente').value = nombreCliente || '';
+    document.getElementById('editTelefonoCliente').value = telefono || '';
     document.getElementById('editPeluqueraId').value = peluqueraId;
     document.getElementById('editServicioId').value = servicioId;
     document.getElementById('editFecha').value = fecha;
@@ -298,11 +394,94 @@ function abrirModalEditarTurno(id, peluqueraId, servicioId, fecha, hora) {
 function cerrarModalEditarTurno() {
     document.getElementById('modalEditarTurno').close();
 }
+
 function abrirModalAgregarPeluquera() {
+    const lista = document.getElementById('serviciosNuevaPeluquera');
+    lista.replaceChildren();
+    agregarFilaServicio('serviciosNuevaPeluquera');
     document.getElementById('modalAgregarPeluquera').showModal();
 }
 function cerrarModalAgregarPeluquera() {
     document.getElementById('modalAgregarPeluquera').close();
 }
+
+function abrirModalEditarPeluquera(peluquera) {
+    document.getElementById('editPeluqueraIdReal').value = peluquera.id;
+    document.getElementById('editPeluqueraNombre').value = peluquera.nombre;
+    document.getElementById('editPeluqueraEspecialidad').value = peluquera.especialidad;
+    document.getElementById('editPeluqueraInfo').value = peluquera.informacion || '';
+
+    const lista = document.getElementById('serviciosEditarPeluquera');
+    lista.replaceChildren();
+    (peluquera.servicios || []).forEach(function(servicio) {
+        agregarFilaServicio('serviciosEditarPeluquera', servicio.nombre, servicio.precio);
+    });
+    if (!lista.children.length) agregarFilaServicio('serviciosEditarPeluquera');
+
+    document.getElementById('modalEditarPeluquera').showModal();
+}
+
+function cerrarModalEditarPeluquera() {
+    document.getElementById('modalEditarPeluquera').close();
+}
+
+function agregarFilaServicio(contenedorId, nombre = '', precio = '') {
+    const contenedor = document.getElementById(contenedorId);
+    const fila = document.createElement('div');
+    fila.className = 'dynamic-service-row';
+    fila.innerHTML = `
+        <div class="service-field service-field--name">
+            <label>Servicio</label>
+            <input type="text" name="servicio_nombre[]" class="form-input" required maxlength="100" placeholder="Ej. Corte clásico">
+        </div>
+        <div class="service-field service-field--price">
+            <label>Precio</label>
+            <div class="price-input-wrap"><span>$</span><input type="number" name="servicio_precio[]" class="form-input form-input--price" required min="1" step="1" inputmode="numeric" placeholder="0"></div>
+        </div>
+        <button type="button" class="btn-remove-service" aria-label="Eliminar este servicio" title="Eliminar servicio">Eliminar</button>`;
+    fila.querySelector('[name="servicio_nombre[]"]').value = nombre;
+    fila.querySelector('[name="servicio_precio[]"]').value = precio;
+    fila.querySelector('.btn-remove-service').addEventListener('click', function() {
+        if (contenedor.children.length === 1) {
+            fila.querySelectorAll('input').forEach(input => input.value = '');
+            fila.querySelector('[name="servicio_nombre[]"]').focus();
+            return;
+        }
+        fila.remove();
+    });
+    contenedor.appendChild(fila);
+}
+
+// Validación de formularios al enviar
+document.addEventListener('DOMContentLoaded', function() {
+    function configurarValidacionForm(formId) {
+        const form = document.getElementById(formId);
+        if (!form) return;
+        form.addEventListener('submit', function(e) {
+            const filas = form.querySelectorAll('.dynamic-service-row');
+            if (filas.length === 0) {
+                alert('Agregá al menos un servicio para la peluquera.');
+                e.preventDefault();
+                return false;
+            }
+            let errorServicio = false;
+            const nombres = new Set();
+            filas.forEach(function(fila) {
+                const nombre = fila.querySelector('[name="servicio_nombre[]"]').value.trim();
+                const precio = Number(fila.querySelector('[name="servicio_precio[]"]').value);
+                if (!nombre || !Number.isInteger(precio) || precio <= 0 || nombres.has(nombre.toLocaleLowerCase())) errorServicio = true;
+                nombres.add(nombre.toLocaleLowerCase());
+            });
+            if (errorServicio) {
+                alert('Completá nombres únicos y precios enteros mayores a $0 para cada servicio.');
+                e.preventDefault();
+                return false;
+            }
+        });
+    }
+
+    configurarValidacionForm('formAgregarPeluquera');
+    configurarValidacionForm('formEditarPeluquera');
+});
 </script>
 {% endblock %}
